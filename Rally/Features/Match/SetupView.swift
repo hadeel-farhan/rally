@@ -332,12 +332,19 @@ private struct SportOptions: View {
             if isAddingCustom {
                 HStack(spacing: 8) {
                     TextField("Points", text: $customEntry, prompt: Text("e.g. 10 or -5"))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .keyboardType(.numbersAndPunctuation)
                         .font(.display(17, .medium))
                         .foregroundStyle(Theme.text)
                         .focused($customFieldFocused)
                         .submitLabel(.done)
                         .onSubmit(addCustom)
+                        // Whole numbers only: an optional minus sign and up to two digits.
+                        .onChange(of: customEntry) { _, newValue in
+                            let cleaned = Self.wholeNumberInput(newValue)
+                            if cleaned != newValue { customEntry = cleaned }
+                        }
                         .padding(.horizontal, 16)
                         .frame(height: 46)
                         .glassCard(radius: 16)
@@ -395,12 +402,20 @@ private struct SportOptions: View {
         setup.ruleset.pointButtons = buttons.sorted()
     }
 
+    /// Keeps only a leading minus and digits (max two), e.g. "-5", "12". Drops decimals, spaces and letters.
+    static func wholeNumberInput(_ text: String) -> String {
+        let normalized = text.replacingOccurrences(of: "−", with: "-")
+        let isNegative = normalized.hasPrefix("-")
+        let digits = String(normalized.filter(\.isWholeNumberDigit).prefix(2))
+        return (isNegative ? "-" : "") + digits
+    }
+
     private func addCustom() {
         let text = customEntry.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: "−", with: "-")
             .replacingOccurrences(of: "+", with: "")
         guard let value = Int(text), value != 0, (-99...99).contains(value) else {
-            customError = "Enter a whole number from −99 to 99 (not 0)."
+            customError = "Enter a whole number from −99 to 99."
             return
         }
         guard !setup.ruleset.pointButtons.contains(value) else {

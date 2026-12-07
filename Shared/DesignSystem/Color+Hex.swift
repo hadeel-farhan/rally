@@ -16,3 +16,8 @@ extension Color {
         )
     }
 }
+
+extension Character {
+    /// ASCII 0–9 only (excludes other numeral systems and fractions like "½").
+    var isWholeNumberDigit: Bool { ("0"..."9").contains(self) }
+}
