@@ -55,8 +55,13 @@ struct SetupView: View {
     private var hero: some View {
         HStack(spacing: 14) {
             SportBadge(sport: sport, size: 56)
-            Text(sport.displayName).font(.display(26)).foregroundStyle(Theme.text)
-            Spacer()
+            if sport == .other {
+                GameNameTitle(name: Binding(get: { setup.ruleset.customName ?? "" },
+                                            set: { setup.ruleset.customName = $0 }))
+            } else {
+                Text(sport.displayName).font(.display(26)).foregroundStyle(Theme.text)
+                Spacer()
+            }
         }
         .padding(18)
         .glassCard(radius: 28)
@@ -128,6 +133,43 @@ private struct NameField: View {
     }
 }
 
+/// A titled category ("FORMAT", "PERIODS") that groups related controls.
+private struct OptionGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(text: title)
+            content
+        }
+    }
+}
+
+/// The custom game's name, shown as the screen title with a pencil so it's clearly editable.
+private struct GameNameTitle: View {
+    @Binding var name: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            TextField("Game name", text: $name, prompt: Text("Game").foregroundStyle(Theme.text))
+                .font(.display(26))
+                .foregroundStyle(Theme.text)
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .focused($focused)
+            Image(systemName: focused ? "checkmark.circle.fill" : "pencil")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(focused ? Sport.other.startColor : Theme.muted)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .accessibilityHint("Double tap to rename the game")
+    }
+}
+
 /// The rule controls that differ per sport.
 private struct SportOptions: View {
     @Binding var setup: MatchSetup
@@ -139,44 +181,53 @@ private struct SportOptions: View {
     private var sport: Sport { setup.sport }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if sport == .other { gameNameField }
-
-            // Football has no "no limit": it's always played until you end it.
-            if sport != .football {
-                SettingRow(title: sport == .basketball ? "No periods" : "No limit") {
-                    Toggle(sport == .basketball ? "No periods" : "No limit", isOn: unlimitedBinding)
-                        .labelsHidden()
-                        .tint(sport.startColor)
-                }
-            }
-
-            if !setup.ruleset.unlimited {
-                switch sport {
-                case .padel, .tennis:
-                    segmented("Format", [(1, "1 set"), (2, "Best of 3"), (3, "Best of 5")], $setup.ruleset.setsToWin)
-                    SettingRow(title: "Tiebreak at 6–6") {
-                        Toggle("Tiebreak", isOn: $setup.ruleset.tiebreakEnabled).labelsHidden().tint(sport.startColor)
+        VStack(alignment: .leading, spacing: 22) {
+            switch sport {
+            case .padel, .tennis:
+                OptionGroup(title: "Format") {
+                    noLimitRow("No point limit")
+                    if !setup.ruleset.unlimited {
+                        segmented([(1, "1 set"), (2, "Best of 3"), (3, "Best of 5")], $setup.ruleset.setsToWin)
+                        SettingRow(title: "Tiebreak at 6–6") {
+                            Toggle("Tiebreak", isOn: $setup.ruleset.tiebreakEnabled).labelsHidden().tint(sport.startColor)
+                        }
                     }
-                case .badminton:
-                    segmented("Game to", [(11, "11"), (15, "15"), (21, "21")], pointsPerGameBinding)
-                    segmented("Games", [(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
-                case .basketball:
-                    segmented("Periods", [(4, "4 quarters"), (2, "2 halves")], periodsBinding)
-                case .other:
-                    targetStepper
-                case .football:
-                    EmptyView()
                 }
+                OptionGroup(title: "At 40–40") {
+                    segmented([(DeuceRule.advantage, "Advantage"),
+                               (DeuceRule.goldenPoint, sport == .padel ? "Golden point" : "No-ad")],
+                              $setup.ruleset.deuceRule)
+                }
+            case .badminton:
+                OptionGroup(title: "Format") {
+                    noLimitRow("No point limit")
+                    if !setup.ruleset.unlimited {
+                        segmented([(11, "To 11"), (15, "To 15"), (21, "To 21")], pointsPerGameBinding)
+                        segmented([(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
+                    }
+                }
+            case .basketball:
+                OptionGroup(title: "Periods") {
+                    noLimitRow("No periods")
+                    if !setup.ruleset.unlimited {
+                        segmented([(4, "4 quarters"), (2, "2 halves")], periodsBinding)
+                    }
+                }
+            case .football:
+                EmptyView()
+            case .other:
+                OptionGroup(title: "Format") {
+                    noLimitRow("No point limit")
+                    if !setup.ruleset.unlimited { targetStepper }
+                }
+                pointButtonsEditor
             }
+        }
+    }
 
-            // How points work still matters with no limit.
-            if sport.scoringKind == .racket {
-                segmented("At 40–40", [(DeuceRule.advantage, "Advantage"), (DeuceRule.goldenPoint, sport == .padel ? "Golden point" : "No-ad")],
-                          $setup.ruleset.deuceRule)
-            }
-
-            if sport == .other { pointButtonsEditor }
+    private func noLimitRow(_ title: String) -> some View {
+        SettingRow(title: title) {
+            Toggle(title, isOn: unlimitedBinding).labelsHidden().tint(sport.startColor)
         }
     }
 
@@ -199,8 +250,8 @@ private struct SportOptions: View {
         )
     }
 
-    private func segmented<V: Hashable>(_ title: String, _ options: [(V, String)], _ binding: Binding<V>) -> some View {
-        GradientSegmented(title: title, options: options.map { (value: $0.0, label: $0.1) }, selection: binding,
+    private func segmented<V: Hashable>(_ options: [(V, String)], _ binding: Binding<V>) -> some View {
+        GradientSegmented(title: nil, options: options.map { (value: $0.0, label: $0.1) }, selection: binding,
                           gradient: sport.gradient, ink: sport.ink)
     }
 
@@ -230,23 +281,10 @@ private struct SportOptions: View {
     private static let presets = [-1, 1, 2, 3, 5]
     private static let maxButtons = 6
 
-    private var gameNameField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "Game name")
-            TextField("Game name", text: customNameBinding, prompt: Text("Game"))
-                .font(.display(17, .medium))
-                .foregroundStyle(Theme.text)
-                .textInputAutocapitalization(.words)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .glassCard(radius: 18)
-        }
-    }
-
     @ViewBuilder private var targetStepper: some View {
         let target = setup.ruleset.target ?? 21
         VStack(spacing: 6) {
-            SectionLabel(text: "Points to win")
+            Text("Points to win").font(.display(15, .medium)).foregroundStyle(Theme.muted)
             HStack(spacing: 26) {
                 stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
                 Text("\(target)")
@@ -387,9 +425,6 @@ private struct SportOptions: View {
         .accessibilityLabel(label)
     }
 
-    private var customNameBinding: Binding<String> {
-        Binding(get: { setup.ruleset.customName ?? "" }, set: { setup.ruleset.customName = $0 })
-    }
 }
 
 #Preview {
