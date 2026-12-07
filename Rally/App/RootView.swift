@@ -30,10 +30,35 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.2), value: router.playPath.isEmpty)
         .environment(router)
+        .onAppear { router.checkForUnfinishedMatch() }
+        .alert(resumeTitle, isPresented: resumeBinding) {
+            Button("Resume") { router.resumePending() }
+            Button("Discard", role: .destructive) { router.discardPending() }
+        } message: {
+            Text(resumeMessage)
+        }
         .fullScreenCover(item: $router.liveSession) { session in
             LiveMatchView(session: session)
                 .environment(router)
         }
+    }
+}
+
+extension RootView {
+    fileprivate var resumeBinding: Binding<Bool> {
+        Binding(get: { router.pendingResume != nil }, set: { _ in }) // the buttons clear it
+    }
+
+    fileprivate var resumeTitle: String {
+        guard let s = router.pendingResume else { return "" }
+        return "Resume your \(s.setup.title.lowercased()) match?"
+    }
+
+    fileprivate var resumeMessage: String {
+        guard let s = router.pendingResume else { return "" }
+        let names = s.setup.names
+        let state = s.match.state
+        return "\(names.a) \(state.pointLabel(for: .a)) – \(state.pointLabel(for: .b)) \(names.b). It was still in progress when Rally closed."
     }
 }
 

@@ -100,6 +100,13 @@ public struct Match: Codable, Equatable, Sendable {
         }
     }
 
+    /// Used by `edit(_:)` (in ScoreEdit.swift) to record an edit as an undoable step.
+    mutating func commitEdit(_ next: MatchState) {
+        var edited = next
+        edited.actionsPlayed += 1
+        commit(edited)
+    }
+
     private mutating func commit(_ next: MatchState) {
         history.append(state)
         if history.count > Self.maxUndo { history.removeFirst(history.count - Self.maxUndo) }

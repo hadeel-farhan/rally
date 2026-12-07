@@ -127,8 +127,7 @@ struct LiveTopBar: View {
             Button("End") { session.requestEnd() }
                 .font(.display(15, .medium))
                 .foregroundStyle(Theme.text)
-                .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(width: 88, height: 40)
                 .glassCard(radius: 20, opacity: 0.08)
                 .buttonStyle(.plain)
 
@@ -144,6 +143,19 @@ struct LiveTopBar: View {
             }
             .frame(maxWidth: .infinity)
 
+            HStack(spacing: 8) {
+                Button {
+                    session.isEditingScore = true
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .glassCard(radius: 20, opacity: 0.08)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Edit score")
+
             Menu {
                 if session.state.server != nil {
                     Button("Switch server", systemImage: "arrow.left.arrow.right") { session.switchServer() }
@@ -151,6 +163,7 @@ struct LiveTopBar: View {
                 if session.setup.ruleset.periods > 1 && session.state.period < session.setup.ruleset.periods {
                     Button("Next \(session.setup.ruleset.periodName.lowercased())", systemImage: "forward.end") { session.nextPeriod() }
                 }
+                Button("Edit score", systemImage: "pencil") { session.isEditingScore = true }
                 Button("End match", systemImage: "flag.checkered", role: .destructive) { session.requestEnd() }
             } label: {
                 Image(systemName: "ellipsis")
@@ -159,8 +172,8 @@ struct LiveTopBar: View {
                     .frame(width: 40, height: 40)
                     .glassCard(radius: 20, opacity: 0.08)
             }
-            .frame(width: 62, alignment: .trailing)
             .accessibilityLabel("More")
+            }
         }
     }
 
@@ -190,7 +203,7 @@ struct LiveBottomBar: View {
                 .glassCard(radius: 27, opacity: 0.07)
                 .accessibilityAddTraits(.updatesFrequently)
             Button {
-                session.undo()
+                session.requestUndo()
             } label: {
                 Label("Undo", systemImage: "arrow.uturn.backward")
                     .font(.display(15))

@@ -7,6 +7,7 @@ struct FullTimeView: View {
     let session: MatchSession
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
+    @State private var confirmDiscard = false
 
     var body: some View {
         let result = session.result
@@ -42,11 +43,17 @@ struct FullTimeView: View {
 
             Spacer()
 
+            if session.isEmpty {
+                Label("Nothing was scored in this match.", systemImage: "info.circle")
+                    .font(.body(13, .medium))
+                    .foregroundStyle(Theme.muted)
+            }
+
             if session.canUndo {
                 Button {
-                    withAnimation { session.undo() }
+                    session.requestUndo()
                 } label: {
-                    Label("Undo last action and keep playing", systemImage: "arrow.uturn.backward")
+                    Label("Undo “\(session.lastActionDescription ?? "last action")” and keep playing", systemImage: "arrow.uturn.backward")
                         .font(.body(13, .semibold))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity)
@@ -61,8 +68,13 @@ struct FullTimeView: View {
             }
             .buttonStyle(PillButtonStyle(kind: .filled(session.sport.gradient, ink: session.sport.ink)))
 
-            Button("Discard") { router.finishMatch(saved: false) }
+            Button("Discard") { confirmDiscard = true }
                 .buttonStyle(PillButtonStyle(kind: .glass))
+                .confirmationDialog("Discard this match?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                    Button("Discard match", role: .destructive) { router.finishMatch(saved: false) }
+                } message: {
+                    Text("It won't be saved to your history.")
+                }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)

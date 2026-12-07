@@ -1,9 +1,10 @@
 import SwiftUI
+import UIKit
 import RallyKit
 
 /// Full-screen live match. Switches to Full time when the match ends.
 struct LiveMatchView: View {
-    let session: MatchSession
+    @Bindable var session: MatchSession
 
     var body: some View {
         ZStack {
@@ -24,16 +25,46 @@ struct LiveMatchView: View {
             }
 
             if session.phase == .confirmingEnd {
-                EndMatchDialog(sport: session.sport,
-                               onEnd: { withAnimation { session.confirmEnd() } },
-                               onCancel: { withAnimation { session.cancelEnd() } })
-                    .transition(.opacity)
+                ConfirmDialog(
+                    sport: session.sport,
+                    symbol: "exclamationmark",
+                    title: "Are you sure you want to end the match?",
+                    message: "The current score becomes the final result. You can save or discard it next.",
+                    confirmTitle: "End match",
+                    cancelTitle: "Keep playing",
+                    onConfirm: { withAnimation { session.confirmEnd() } },
+                    onCancel: { withAnimation { session.cancelEnd() } }
+                )
+                .transition(.opacity)
+            }
+
+            if session.isConfirmingUndo {
+                ConfirmDialog(
+                    sport: session.sport,
+                    symbol: "arrow.uturn.backward",
+                    title: "Undo the last action?",
+                    message: "“\(session.lastActionDescription ?? "Last action")” will be reversed. You can only undo once, so use Edit score for anything older.",
+                    confirmTitle: "Undo",
+                    cancelTitle: "Cancel",
+                    onConfirm: { withAnimation { session.confirmUndo() } },
+                    onCancel: { withAnimation { session.isConfirmingUndo = false } }
+                )
+                .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.phase)
+        .animation(.easeOut(duration: 0.2), value: session.isConfirmingUndo)
         .sensoryFeedback(.impact(weight: .medium), trigger: session.state.actionsPlayed)
         .sensoryFeedback(.success, trigger: session.phase == .fullTime)
-        .statusBarHidden(false)
+        .sheet(isPresented: $session.isEditingScore) {
+            EditScoreSheet(session: session)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.panel)
+                .presentationCornerRadius(32)
+        }
+        // Keep the screen awake while scoring.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     @ViewBuilder private var board: some View {
@@ -47,10 +78,15 @@ struct LiveMatchView: View {
     }
 }
 
-/// "Are you sure you want to end the match?"
-struct EndMatchDialog: View {
+/// Centred confirmation card over a dimmed background ("End match?", "Undo?", …).
+struct ConfirmDialog: View {
     let sport: Sport
-    let onEnd: () -> Void
+    let symbol: String
+    let title: String
+    let message: String
+    let confirmTitle: String
+    let cancelTitle: String
+    let onConfirm: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
@@ -60,23 +96,23 @@ struct EndMatchDialog: View {
                 .onTapGesture(perform: onCancel)
 
             VStack(spacing: 10) {
-                Image(systemName: "exclamationmark")
-                    .font(.system(size: 24, weight: .bold))
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(sport.ink)
                     .frame(width: 52, height: 52)
                     .background(sport.gradient, in: Circle())
-                Text("Are you sure you want to end the match?")
+                Text(title)
                     .font(.display(22))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
-                Text("The current score becomes the final result. You can save or discard it next.")
+                Text(message)
                     .font(.body(14))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 6)
-                Button("End match", action: onEnd)
+                Button(confirmTitle, action: onConfirm)
                     .buttonStyle(PillButtonStyle(kind: .filled(sport.gradient, ink: sport.ink), height: 52))
-                Button("Keep playing", action: onCancel)
+                Button(cancelTitle, action: onCancel)
                     .buttonStyle(PillButtonStyle(kind: .glass, height: 52))
             }
             .padding(.horizontal, 22)

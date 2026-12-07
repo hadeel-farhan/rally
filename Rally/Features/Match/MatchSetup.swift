@@ -2,7 +2,7 @@ import Foundation
 import RallyKit
 
 /// Everything chosen on the setup screen. Locked into the match when it starts.
-struct MatchSetup: Equatable {
+struct MatchSetup: Equatable, Codable {
     var sport: Sport
     var nameA: String = ""
     var nameB: String = ""

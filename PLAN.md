@@ -99,3 +99,27 @@ rally/
 ## 6. What I can / can’t do from here
 - I write all code, the XcodeGen spec, tests and README directly into this folder, committing per milestone.
 - My shell here is Linux, so **I can’t run Xcode/simulators**. You run `xcodegen && open Rally.xcodeproj` (or SweetPad in VS Code) and send me any build errors; I fix them.
+
+## 7. Gaps & edge cases (user walkthrough, 7 Dec)
+Handled now: app closed/crashed mid-match → resume prompt · screen stays awake while scoring · one confirmed undo + Edit score · Discard asks first · empty-match note on Full time.
+
+Open (to decide):
+| # | Gap | Proposal |
+|---|---|---|
+| 1 | Accidental double tap scores 2 (only 1 undo) | Ignore a second tap on the same side within ~0.4 s |
+| 2 | Phone in pocket scores by accident | "Lock" toggle on the live screen, hold to unlock |
+| 3 | Change-of-ends reminders (tennis odd games, badminton at 11) | Banner + haptic |
+| 4 | Missing formats: super tiebreak to 10 instead of a 3rd set, short sets to 4, pro set to 8, basketball overtime, football extra time/penalties | Add to setup options |
+| 5 | Running clocks (basketball, football) | Start/pause match clock |
+| 6 | Doubles: which partner serves | Track serve rotation per player |
+| 7 | Custom games with 3+ players/teams, rounds | Later version |
+| 8 | Re-typing the same friends' names every time | Remember recent names & colours per sport |
+| 9 | Rematch straight from Full time | "Save & rematch" button |
+| 10 | Share a result (WhatsApp/Instagram) | Share card image + text |
+| 11 | Fix a saved match (typo, wrong score) | Edit in Match detail |
+| 12 | Court orientation (who's on my left) | Swap sides / side-by-side layout |
+| 13 | Outdoor glare, very large text sizes, VoiceOver score announcements | High-contrast mode, layout tests at XXL, accessibility announcements |
+| 14 | Matches saved before signing up | Merge into the account on sign-up (M4) |
+| 15 | App Store: in-app account deletion + privacy policy required | Include in M4 Settings |
+| 16 | Phone and Watch scoring at the same time | Single source of truth on phone, last-write-wins with action IDs (M5) |
+| 17 | Both teams / spectators following the score | Out of MVP scope (brief open decision) |

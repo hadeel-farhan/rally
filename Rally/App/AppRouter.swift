@@ -25,8 +25,28 @@ final class AppRouter {
         liveSession = MatchSession(setup: setup)
     }
 
+    /// A match that was in progress when the app last closed, if any.
+    var pendingResume: LiveMatchSnapshot?
+
+    func checkForUnfinishedMatch() {
+        guard liveSession == nil, pendingResume == nil else { return }
+        pendingResume = LiveMatchStore.load()
+    }
+
+    func resumePending() {
+        guard let snapshot = pendingResume else { return }
+        pendingResume = nil
+        liveSession = MatchSession(snapshot: snapshot)
+    }
+
+    func discardPending() {
+        pendingResume = nil
+        LiveMatchStore.clear()
+    }
+
     /// Called from Full time. Saved matches jump to History; discarded ones go back to the start.
     func finishMatch(saved: Bool) {
+        LiveMatchStore.clear()
         liveSession = nil
         playPath = []
         tab = saved ? .history : .play

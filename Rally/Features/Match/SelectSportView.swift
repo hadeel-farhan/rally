@@ -37,25 +37,22 @@ private struct SportTile: View {
     let sport: Sport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 12) {
             Image(systemName: sport.symbolName)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(sport.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: 56, height: 56)
                 .background(Color.white.opacity(0.28), in: Circle())
-            Spacer(minLength: 26)
             Text(sport.displayName)
                 .font(.display(20, .semibold))
                 .foregroundStyle(sport.ink)
-            Text(sport.ruleSummary)
-                .font(.body(13, .medium))
-                .foregroundStyle(sport.ink.opacity(0.75))
+                .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity, minHeight: 150)
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
         .background(sport.gradient, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(sport.displayName), \(sport.ruleSummary)")
+        .accessibilityLabel(sport.displayName)
     }
 }
 
