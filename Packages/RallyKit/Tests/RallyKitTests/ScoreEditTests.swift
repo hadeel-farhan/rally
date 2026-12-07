@@ -73,9 +73,9 @@ final class ScoreEditTests: XCTestCase {
         }
         XCTAssertNoThrow(try basketball.edit(ScoreEdit(points: Pair(a: 54, b: 61), games: Pair(repeating: 0), server: nil)).get())
 
-        var custom = Match(ruleset: .standard(for: .other)) // to 21, win by 2, negatives allowed
+        var custom = Match(ruleset: .standard(for: .other)) // first to 21, negatives allowed
         XCTAssertNoThrow(try custom.edit(ScoreEdit(points: Pair(a: -3, b: 20), games: Pair(repeating: 0), server: nil)).get())
-        if case .success = custom.edit(ScoreEdit(points: Pair(a: 23, b: 20), games: Pair(repeating: 0), server: nil)) {
+        if case .success = custom.edit(ScoreEdit(points: Pair(a: 21, b: 20), games: Pair(repeating: 0), server: nil)) {
             XCTFail("23–20 reaches the target")
         }
     }

@@ -46,7 +46,7 @@ struct LiveMatchView: View {
                     title: "Are you sure you want to discard?",
                     message: nil,
                     confirmTitle: "Discard",
-                    cancelTitle: "Keep match",
+                    cancelTitle: "Cancel",
                     onConfirm: { session.isConfirmingDiscard = false; router.finishMatch(saved: false) },
                     onCancel: { withAnimation { session.isConfirmingDiscard = false } }
                 )

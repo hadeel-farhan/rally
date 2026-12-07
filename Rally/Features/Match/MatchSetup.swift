@@ -33,8 +33,9 @@ struct MatchSetup: Equatable, Codable {
 
     /// Title shown in the live screen header.
     var title: String {
-        if sport == .other, let custom = ruleset.customName?.trimmingCharacters(in: .whitespaces), !custom.isEmpty {
-            return custom
+        if sport == .other {
+            let custom = ruleset.customName?.trimmingCharacters(in: .whitespaces) ?? ""
+            return custom.isEmpty ? "Game" : custom
         }
         return sport.displayName
     }

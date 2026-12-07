@@ -39,8 +39,9 @@ final class CountScoringTests: XCTestCase {
     }
 
     func testCustomTargetWinByTwo() {
-        var r = Ruleset.standard(for: .other) // first to 21, win by 2
+        var r = Ruleset.standard(for: .other)
         r.target = 21
+        r.winByTwo = true
         var m = Match(ruleset: r)
         m.score(.b, amount: 20)
         m.score(.a, amount: 20)

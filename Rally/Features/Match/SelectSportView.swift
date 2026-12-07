@@ -16,7 +16,8 @@ struct SelectSportView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
+                        .padding(.top, 28)
+                        .padding(.bottom, 16)
                         .accessibilityAddTraits(.isHeader)
 
                     LazyVGrid(columns: columns, spacing: 12) {

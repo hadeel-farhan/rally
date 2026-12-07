@@ -132,8 +132,8 @@ public struct Ruleset: Codable, Equatable, Sendable {
         case .football:
             Ruleset(sport: sport, pointButtons: [1], periods: 2, periodName: "Half")
         case .other:
-            Ruleset(sport: sport, pointButtons: [-1, 1, 3], target: 21, winByTwo: true,
-                    allowsNegative: true, customName: "Cornhole")
+            Ruleset(sport: sport, pointButtons: [-1, 1, 3], target: 21, winByTwo: false,
+                    allowsNegative: true, customName: nil)
         }
     }
 }

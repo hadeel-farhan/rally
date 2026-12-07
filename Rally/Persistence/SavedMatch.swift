@@ -44,7 +44,11 @@ final class SavedMatch {
     var names: Pair<String> { Pair(a: nameA, b: nameB) }
     var headline: Pair<Int> { Pair(a: headlineA, b: headlineB) }
     var title: String { "\(nameA) vs \(nameB)" }
-    var sportTitle: String { sport == .other ? (customName ?? sport.displayName) : sport.displayName }
+    var sportTitle: String {
+        guard sport == .other else { return sport.displayName }
+        let name = customName?.trimmingCharacters(in: .whitespaces) ?? ""
+        return name.isEmpty ? "Game" : name
+    }
 
     var colors: SideColors {
         let a = TeamColor(rawValue: colorARaw) ?? .sky

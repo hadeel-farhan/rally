@@ -64,10 +64,7 @@ struct SetupView: View {
 
     private var sidesCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: "Names & colours")
-                .padding(.horizontal, 18)
-                .padding(.top, 14)
-                .padding(.bottom, 2)
+            Color.clear.frame(height: 4)
             sideRow(.a, name: $setup.nameA, placeholder: sport.defaultSideNames.a)
             Divider().overlay(Color.white.opacity(0.08)).padding(.horizontal, 18)
             sideRow(.b, name: $setup.nameB, placeholder: sport.defaultSideNames.b)
@@ -80,11 +77,8 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 10) {
             NameField(text: name, placeholder: placeholder, color: setup.colors[side].color,
                       accessibilityName: side == .a ? "First side name" : "Second side name")
-            HStack(spacing: 8) {
-                Text("Colour").font(.body(12, .medium)).foregroundStyle(Theme.muted)
-                Spacer(minLength: 4)
-                ColorSwatches(side: side, colors: $setup.colors)
-            }
+            ColorSwatches(side: side, colors: $setup.colors)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
@@ -137,13 +131,24 @@ private struct NameField: View {
 /// The rule controls that differ per sport.
 private struct SportOptions: View {
     @Binding var setup: MatchSetup
+    @State private var customEntry = ""
+    @State private var isAddingCustom = false
+    @State private var customError: String?
+    @FocusState private var customFieldFocused: Bool
 
     private var sport: Sport { setup.sport }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            SettingRow(title: "No limit") {
-                Toggle("No limit", isOn: unlimitedBinding).labelsHidden().tint(sport.startColor)
+            if sport == .other { gameNameField }
+
+            // Football has no "no limit": it's always played until you end it.
+            if sport != .football {
+                SettingRow(title: sport == .basketball ? "No periods" : "No limit") {
+                    Toggle(sport == .basketball ? "No periods" : "No limit", isOn: unlimitedBinding)
+                        .labelsHidden()
+                        .tint(sport.startColor)
+                }
             }
 
             if !setup.ruleset.unlimited {
@@ -158,7 +163,9 @@ private struct SportOptions: View {
                     segmented("Games", [(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
                 case .basketball:
                     segmented("Periods", [(4, "4 quarters"), (2, "2 halves")], periodsBinding)
-                case .football, .other:
+                case .other:
+                    targetStepper
+                case .football:
                     EmptyView()
                 }
             }
@@ -168,11 +175,12 @@ private struct SportOptions: View {
                 segmented("At 40–40", [(DeuceRule.advantage, "Advantage"), (DeuceRule.goldenPoint, sport == .padel ? "Golden point" : "No-ad")],
                           $setup.ruleset.deuceRule)
             }
-            if sport == .other { customOptions }
+
+            if sport == .other { pointButtonsEditor }
         }
     }
 
-    /// "No limit" = the match only ends when you tap End.
+    /// "No limit" / "No periods" = the match only ends when you tap End.
     private var unlimitedBinding: Binding<Bool> {
         Binding(
             get: { setup.ruleset.unlimited },
@@ -182,8 +190,6 @@ private struct SportOptions: View {
                 case .basketball:
                     setup.ruleset.periods = on ? 1 : 4
                     setup.ruleset.periodName = "Quarter"
-                case .football:
-                    setup.ruleset.periods = on ? 1 : 2
                 case .other:
                     setup.ruleset.target = on ? nil : (setup.ruleset.target ?? 21)
                 default:
@@ -221,76 +227,152 @@ private struct SportOptions: View {
 
     // MARK: Custom game ("Other")
 
-    private static let buttonChoices = [-1, 1, 2, 3, 5]
+    private static let presets = [-1, 1, 2, 3, 5]
+    private static let maxButtons = 6
 
-    @ViewBuilder private var customOptions: some View {
+    private var gameNameField: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(text: "Game name")
-            TextField("Game name", text: customNameBinding, prompt: Text("Cornhole"))
+            TextField("Game name", text: customNameBinding, prompt: Text("Game"))
                 .font(.display(17, .medium))
                 .foregroundStyle(Theme.text)
+                .textInputAutocapitalization(.words)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
                 .glassCard(radius: 18)
         }
+    }
 
-        VStack(spacing: 10) {
-            if !setup.ruleset.unlimited, let target = setup.ruleset.target {
-                HStack(spacing: 26) {
-                    stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
-                    Text("\(target)")
-                        .font(.display(60, .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.text)
-                        .frame(minWidth: 90)
-                        .accessibilityLabel("Target \(target) points")
-                    stepButton("plus", label: "Raise target") { setup.ruleset.target = target + 1 }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .glassCard(radius: 24)
-                SettingRow(title: "Win by 2") {
-                    Toggle("", isOn: $setup.ruleset.winByTwo).labelsHidden().tint(sport.startColor)
-                }
+    @ViewBuilder private var targetStepper: some View {
+        let target = setup.ruleset.target ?? 21
+        VStack(spacing: 6) {
+            SectionLabel(text: "Points to win")
+            HStack(spacing: 26) {
+                stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
+                Text("\(target)")
+                    .font(.score(60))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text)
+                    .frame(minWidth: 90)
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("\(target) points to win")
+                stepButton("plus", label: "Raise target") { setup.ruleset.target = target + 1 }
             }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .glassCard(radius: 24)
+    }
 
-        VStack(alignment: .leading, spacing: 8) {
+    private var pointButtonsEditor: some View {
+        let buttons = setup.ruleset.pointButtons
+        let customValues = buttons.filter { !Self.presets.contains($0) }
+        return VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: "Point buttons")
-            HStack(spacing: 8) {
-                ForEach(Self.buttonChoices, id: \.self) { value in
-                    chip(value)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 58), spacing: 8)], spacing: 8) {
+                ForEach(Self.presets + customValues, id: \.self) { value in
+                    chip(value, isCustom: !Self.presets.contains(value))
                 }
+                Button {
+                    isAddingCustom.toggle()
+                    customFieldFocused = isAddingCustom
+                } label: {
+                    Image(systemName: isAddingCustom ? "xmark" : "plus")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                        .overlay(Capsule().stroke(Theme.glassStroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isAddingCustom ? "Cancel custom button" : "Add a custom point button")
+            }
+
+            if isAddingCustom {
+                HStack(spacing: 8) {
+                    TextField("Points", text: $customEntry, prompt: Text("e.g. 10 or -5"))
+                        .keyboardType(.numbersAndPunctuation)
+                        .font(.display(17, .medium))
+                        .foregroundStyle(Theme.text)
+                        .focused($customFieldFocused)
+                        .submitLabel(.done)
+                        .onSubmit(addCustom)
+                        .padding(.horizontal, 16)
+                        .frame(height: 46)
+                        .glassCard(radius: 16)
+                    Button("Add", action: addCustom)
+                        .font(.display(16))
+                        .foregroundStyle(sport.ink)
+                        .padding(.horizontal, 20)
+                        .frame(height: 46)
+                        .background(sport.gradient, in: Capsule())
+                        .buttonStyle(.plain)
+                }
+            }
+
+            if let customError {
+                Text(customError).font(.body(12, .semibold)).foregroundStyle(Theme.danger)
             }
         }
     }
 
-    private func chip(_ value: Int) -> some View {
+    private func chip(_ value: Int, isCustom: Bool) -> some View {
         let isOn = setup.ruleset.pointButtons.contains(value)
         return Button {
             toggleButton(value)
         } label: {
             Text(value > 0 ? "+\(value)" : "−\(abs(value))")
                 .font(.display(18))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(isOn ? sport.ink : Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background { if isOn { Capsule().fill(sport.gradient) } else { Capsule().fill(Color.white.opacity(0.06)) } }
                 .overlay(Capsule().stroke(isOn ? .clear : Theme.glassStroke, lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(value > 0 ? "Plus \(value)" : "Minus \(abs(value))")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func toggleButton(_ value: Int) {
+        customError = nil
         var buttons = setup.ruleset.pointButtons
         if let index = buttons.firstIndex(of: value) {
             buttons.remove(at: index)
-            guard buttons.contains(where: { $0 > 0 }) else { return } // keep at least one positive button
+            guard buttons.contains(where: { $0 > 0 }) else {
+                customError = "Keep at least one button that adds points."
+                return
+            }
         } else {
+            guard buttons.count < Self.maxButtons else {
+                customError = "Up to \(Self.maxButtons) buttons fit on the live screen."
+                return
+            }
             buttons.append(value)
         }
         setup.ruleset.pointButtons = buttons.sorted()
         setup.ruleset.allowsNegative = buttons.contains { $0 < 0 }
+    }
+
+    private func addCustom() {
+        let text = customEntry.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: "+", with: "")
+        guard let value = Int(text), value != 0, (-99...99).contains(value) else {
+            customError = "Enter a whole number from −99 to 99 (not 0)."
+            return
+        }
+        guard !setup.ruleset.pointButtons.contains(value) else {
+            customError = "That button is already on."
+            return
+        }
+        toggleButton(value)
+        if customError == nil {
+            customEntry = ""
+            isAddingCustom = false
+            customFieldFocused = false
+        }
     }
 
     private func stepButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -308,7 +390,6 @@ private struct SportOptions: View {
     private var customNameBinding: Binding<String> {
         Binding(get: { setup.ruleset.customName ?? "" }, set: { setup.ruleset.customName = $0 })
     }
-
 }
 
 #Preview {
