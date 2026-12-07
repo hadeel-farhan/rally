@@ -1,0 +1,264 @@
+import SwiftUI
+import RallyKit
+
+/// Setup for one sport: sides & colours, who serves first, and the sport's rules. Locked in at "Start match".
+struct SetupView: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+    @State private var setup: MatchSetup
+
+    init(sport: Sport) {
+        _setup = State(initialValue: MatchSetup(sport: sport))
+    }
+
+    private var sport: Sport { setup.sport }
+
+    var body: some View {
+        ZStack {
+            GlowBackground(start: sport.startColor, end: sport.endColor)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    CircleIconButton(systemName: "chevron.left", gradient: sport.gradient, ink: sport.ink) { dismiss() }
+                    hero
+                    sidesCard
+                    if sport.tracksServe { serveSection }
+                    SportOptions(setup: $setup)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button("Start match") { router.startMatch(setup) }
+                .buttonStyle(PillButtonStyle(kind: .filled(sport.gradient, ink: sport.ink)))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var hero: some View {
+        HStack(spacing: 14) {
+            SportBadge(sport: sport, size: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(sport.displayName).font(.display(26)).foregroundStyle(Theme.text)
+                Text(setup.ruleLine).font(.body(13, .medium)).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+        }
+        .padding(18)
+        .glassCard(radius: 28)
+    }
+
+    private var sidesCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionLabel(text: "Sides & colours")
+                .padding(.horizontal, 18)
+                .padding(.top, 14)
+                .padding(.bottom, 4)
+            sideRow(.a, name: $setup.nameA, placeholder: sport.defaultSideNames.a)
+            Divider().overlay(Color.white.opacity(0.08))
+            sideRow(.b, name: $setup.nameB, placeholder: sport.defaultSideNames.b)
+            Text("Tap a colour for each side. A colour used by the other side is locked.")
+                .font(.body(11))
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 12)
+        }
+        .glassCard(radius: 24)
+    }
+
+    private func sideRow(_ side: Side, name: Binding<String>, placeholder: String) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(setup.colors[side].color).frame(width: 14, height: 14)
+            TextField(side == .a ? "Side A" : "Side B", text: name, prompt: Text(placeholder).foregroundStyle(Theme.text.opacity(0.85)))
+                .font(.display(16, .medium))
+                .foregroundStyle(Theme.text)
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+            ColorSwatches(side: side, colors: $setup.colors)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+    }
+
+    private var serveSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GradientSegmented(
+                title: "Who serves first?",
+                options: [(Side.a, setup.names.a), (Side.b, setup.names.b)],
+                selection: $setup.ruleset.firstServer,
+                gradient: sport.gradient,
+                ink: sport.ink
+            )
+            Text(sport.scoringKind == .rally ? "Rally scoring: whoever wins the rally serves next." : "Serve switches sides after every game.")
+                .font(.body(11, .medium))
+                .foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// The rule controls that differ per sport.
+private struct SportOptions: View {
+    @Binding var setup: MatchSetup
+
+    private var sport: Sport { setup.sport }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            switch sport {
+            case .padel, .tennis:
+                segmented("Format", [(1, "1 set"), (2, "Best of 3"), (3, "Best of 5")], $setup.ruleset.setsToWin)
+                segmented("At 40–40", [(DeuceRule.advantage, "Advantage"), (DeuceRule.goldenPoint, sport == .padel ? "Golden point" : "No-ad")],
+                          $setup.ruleset.deuceRule)
+                SettingRow(title: "Tiebreak at 6–6", subtitle: "First to 7, win by 2") {
+                    Toggle("", isOn: $setup.ruleset.tiebreakEnabled).labelsHidden().tint(sport.startColor)
+                }
+            case .badminton:
+                segmented("Game to", [(11, "11"), (15, "15"), (21, "21")], pointsPerGameBinding)
+                segmented("Games", [(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
+            case .basketball:
+                segmented("Periods", [(4, "4 quarters"), (2, "2 halves")], periodsBinding)
+            case .football:
+                Text("Goals for each team. End the match when the whistle goes; a level score is a draw.")
+                    .font(.body(13))
+                    .foregroundStyle(Theme.muted)
+            case .other:
+                customOptions
+            }
+        }
+    }
+
+    private func segmented<V: Hashable>(_ title: String, _ options: [(V, String)], _ binding: Binding<V>) -> some View {
+        GradientSegmented(title: title, options: options.map { (value: $0.0, label: $0.1) }, selection: binding,
+                          gradient: sport.gradient, ink: sport.ink)
+    }
+
+    /// Badminton cap: 21 → 30, 15 → 21, 11 → 15.
+    private var pointsPerGameBinding: Binding<Int> {
+        Binding(
+            get: { setup.ruleset.pointsPerGame },
+            set: { points in
+                setup.ruleset.pointsPerGame = points
+                setup.ruleset.pointCap = points == 21 ? 30 : (points == 15 ? 21 : 15)
+            }
+        )
+    }
+
+    private var periodsBinding: Binding<Int> {
+        Binding(
+            get: { setup.ruleset.periods },
+            set: { periods in
+                setup.ruleset.periods = periods
+                setup.ruleset.periodName = periods == 4 ? "Quarter" : "Half"
+            }
+        )
+    }
+
+    // MARK: Custom game ("Other")
+
+    private static let buttonChoices = [-1, 1, 2, 3, 5]
+
+    @ViewBuilder private var customOptions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: "Game name")
+            TextField("Game name", text: customNameBinding, prompt: Text("Cornhole"))
+                .font(.display(17, .medium))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .glassCard(radius: 18)
+        }
+
+        VStack(spacing: 10) {
+            SettingRow(title: "Play to a target", subtitle: setup.ruleset.target == nil ? "No limit, end manually" : nil) {
+                Toggle("", isOn: hasTargetBinding).labelsHidden().tint(sport.startColor)
+            }
+            if let target = setup.ruleset.target {
+                HStack(spacing: 26) {
+                    stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
+                    Text("\(target)")
+                        .font(.display(60, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.text)
+                        .frame(minWidth: 90)
+                        .accessibilityLabel("Target \(target) points")
+                    stepButton("plus", label: "Raise target") { setup.ruleset.target = target + 1 }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .glassCard(radius: 24)
+                SettingRow(title: "Win by 2") {
+                    Toggle("", isOn: $setup.ruleset.winByTwo).labelsHidden().tint(sport.startColor)
+                }
+            }
+        }
+
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: "Point buttons")
+            HStack(spacing: 8) {
+                ForEach(Self.buttonChoices, id: \.self) { value in
+                    chip(value)
+                }
+            }
+            Text("Include −1 to allow taking points away (scores can go below zero).")
+                .font(.body(11, .medium))
+                .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private func chip(_ value: Int) -> some View {
+        let isOn = setup.ruleset.pointButtons.contains(value)
+        return Button {
+            toggleButton(value)
+        } label: {
+            Text(value > 0 ? "+\(value)" : "−\(abs(value))")
+                .font(.display(18))
+                .foregroundStyle(isOn ? sport.ink : Theme.muted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background { if isOn { Capsule().fill(sport.gradient) } else { Capsule().fill(Color.white.opacity(0.06)) } }
+                .overlay(Capsule().stroke(isOn ? .clear : Theme.glassStroke, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func toggleButton(_ value: Int) {
+        var buttons = setup.ruleset.pointButtons
+        if let index = buttons.firstIndex(of: value) {
+            buttons.remove(at: index)
+            guard buttons.contains(where: { $0 > 0 }) else { return } // keep at least one positive button
+        } else {
+            buttons.append(value)
+        }
+        setup.ruleset.pointButtons = buttons.sorted()
+        setup.ruleset.allowsNegative = buttons.contains { $0 < 0 }
+    }
+
+    private func stepButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(sport.ink)
+                .frame(width: 48, height: 48)
+                .background(sport.gradient, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var customNameBinding: Binding<String> {
+        Binding(get: { setup.ruleset.customName ?? "" }, set: { setup.ruleset.customName = $0 })
+    }
+
+    private var hasTargetBinding: Binding<Bool> {
+        Binding(get: { setup.ruleset.target != nil }, set: { setup.ruleset.target = $0 ? 21 : nil })
+    }
+}
+
+#Preview {
+    NavigationStack { SetupView(sport: .padel) }
+        .environment(AppRouter())
+}

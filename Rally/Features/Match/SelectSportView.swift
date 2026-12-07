@@ -18,7 +18,7 @@ struct SelectSportView: View {
 
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(Sport.allCases) { sport in
-                            NavigationLink(value: sport) {
+                            NavigationLink(value: PlayRoute.setup(sport)) {
                                 SportTile(sport: sport)
                             }
                             .buttonStyle(.plain)
@@ -26,7 +26,7 @@ struct SelectSportView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .padding(.bottom, 110)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -59,24 +59,4 @@ private struct SportTile: View {
     }
 }
 
-/// Temporary destination until the Setup screen lands in M3.
-struct SetupPlaceholderView: View {
-    let sport: Sport
-
-    var body: some View {
-        ZStack {
-            GlowBackground(start: sport.startColor, end: sport.endColor)
-            VStack(spacing: 16) {
-                SportBadge(sport: sport, size: 72)
-                Text("\(sport.displayName) setup")
-                    .font(.display(28))
-                    .foregroundStyle(Theme.text)
-                Text("Coming in Milestone 3")
-                    .font(.body(15))
-                    .foregroundStyle(Theme.muted)
-            }
-        }
-    }
-}
-
-#Preview { NavigationStack { SelectSportView() } }
+#Preview { NavigationStack { SelectSportView() }.environment(AppRouter()) }

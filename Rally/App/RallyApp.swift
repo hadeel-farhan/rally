@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 @main
 struct RallyApp: App {
@@ -8,5 +9,6 @@ struct RallyApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.brandStart)
         }
+        .modelContainer(for: SavedMatch.self)
     }
 }

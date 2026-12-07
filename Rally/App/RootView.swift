@@ -1,16 +1,70 @@
 import SwiftUI
 import RallyKit
 
-/// Milestone 1 entry point. Auth, Home and the tab bar replace this in M3–M4.
 struct RootView: View {
+    @State private var router = AppRouter()
+
     var body: some View {
-        NavigationStack {
-            SelectSportView()
-                .navigationDestination(for: Sport.self) { sport in
-                    SetupPlaceholderView(sport: sport)
+        ZStack(alignment: .bottom) {
+            switch router.tab {
+            case .play:
+                NavigationStack(path: $router.playPath) {
+                    SelectSportView()
+                        .navigationDestination(for: PlayRoute.self) { route in
+                            switch route {
+                            case .setup(let sport): SetupView(sport: sport)
+                            }
+                        }
                 }
+            case .history:
+                NavigationStack {
+                    HistoryView()
+                }
+            }
+
+            if router.playPath.isEmpty {
+                FloatingTabBar(selection: $router.tab)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: router.playPath.isEmpty)
+        .environment(router)
+        .fullScreenCover(item: $router.liveSession) { session in
+            LiveMatchView(session: session)
+                .environment(router)
         }
     }
 }
 
-#Preview { RootView() }
+/// Floating glass tab bar from the prototype (Settings joins in Milestone 4).
+struct FloatingTabBar: View {
+    @Binding var selection: AppTab
+
+    var body: some View {
+        HStack(spacing: 10) {
+            item(.play, symbol: "play.fill", label: "Play")
+            item(.history, symbol: "list.bullet", label: "History")
+        }
+        .padding(8)
+        .background(Color(hex: "#1B1E26").opacity(0.9), in: Capsule())
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Theme.glassStroke, lineWidth: 1))
+    }
+
+    private func item(_ tab: AppTab, symbol: String, label: String) -> some View {
+        let isOn = selection == tab
+        return Button { selection = tab } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(isOn ? .white : Theme.text.opacity(0.55))
+                .frame(width: 48, height: 48)
+                .background { if isOn { Circle().fill(Theme.brandGradient) } }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+#Preview { RootView().modelContainer(for: SavedMatch.self, inMemory: true) }
