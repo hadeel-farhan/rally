@@ -43,3 +43,21 @@ Until then the app runs fully offline.
 
 ## Fonts
 Outfit and Plus Jakarta Sans, both SIL Open Font License (see `Rally/Resources/Fonts/OFL-*.txt`).
+
+## Scoring engine (RallyKit) at a glance
+```swift
+var match = Match(ruleset: .standard(for: .padel, firstServer: .a))
+match.score(.a)                 // → .point(.a, amount: 1)
+match.state.pointLabel(for: .a) // "15"
+match.state.server              // .a  (swaps after each game)
+match.undo()                    // multi-step undo, restores score, games and serve
+match.endEarly().winner         // whoever is ahead, nil = draw
+```
+| Sport | Engine | Rules covered by tests |
+|---|---|---|
+| Padel | Racket | 0/15/30/40, golden point, 6 games win by 2, tiebreak at 6–6 (to 7, win by 2), sets |
+| Tennis | Racket | advantage/deuce, sets, best of 3/5, tiebreak serve rotation |
+| Badminton | Rally | every rally scores, 21 win by 2, cap at 30, best of 3, rally winner serves |
+| Basketball | Count | +1/+2/+3, quarters, manual end |
+| Football | Count | goals, halves, manual end, draws |
+| Other | Count | custom buttons incl. −1, negative scores, target with optional win-by-2 |

@@ -89,8 +89,8 @@ rally/
 ## 5. Milestones
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | Scaffold: `project.yml`, app + watch + RallyKit targets, design tokens, README | `xcodegen` + build succeeds on your Mac |
-| M2 | RallyKit scoring engine + serve + undo + **unit tests** for all 6 sports | `xcodebuild test` green |
+| M1 ✅ | Scaffold: `project.yml`, app + watch + RallyKit targets, design tokens, README | `xcodegen` + build succeeds on your Mac |
+| M2 ✅ | RallyKit scoring engine + serve + undo + **unit tests** for all 6 sports | `swift test` green (run on your Mac) |
 | M3 | iPhone core loop: Select sport → Setup → Live → End dialog → Full time → History (SwiftData) | Can play & save every sport in Simulator |
 | M4 | Firebase Auth (email, Apple, Google) + Firestore profile/match sync, Home, Settings | Sign up / sign in works; saved matches appear in Firestore |
 | M5 | Watch app + WatchConnectivity sync | Score on watch, appears on phone |
