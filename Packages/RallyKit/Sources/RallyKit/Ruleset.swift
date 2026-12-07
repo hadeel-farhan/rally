@@ -13,6 +13,9 @@ public struct Ruleset: Codable, Equatable, Sendable {
     public var sport: Sport
     /// Who serves first (racket and rally sports only).
     public var firstServer: Side
+    /// "No limit": the match never ends on its own. Points (and games for racket sports) keep counting
+    /// until the players tap End. Sets, tiebreaks, game targets and periods are ignored.
+    public var unlimited: Bool
 
     // MARK: Racket (padel, tennis)
     public var deuceRule: DeuceRule
@@ -49,6 +52,7 @@ public struct Ruleset: Codable, Equatable, Sendable {
     public init(
         sport: Sport,
         firstServer: Side = .a,
+        unlimited: Bool = false,
         deuceRule: DeuceRule = .advantage,
         gamesPerSet: Int = 6,
         setsToWin: Int = 2,
@@ -67,6 +71,7 @@ public struct Ruleset: Codable, Equatable, Sendable {
     ) {
         self.sport = sport
         self.firstServer = firstServer
+        self.unlimited = unlimited
         self.deuceRule = deuceRule
         self.gamesPerSet = gamesPerSet
         self.setsToWin = setsToWin
@@ -82,6 +87,35 @@ public struct Ruleset: Codable, Equatable, Sendable {
         self.periods = periods
         self.periodName = periodName
         self.customName = customName
+    }
+
+    // Decoding tolerates rulesets saved before `unlimited` existed.
+    private enum CodingKeys: String, CodingKey {
+        case sport, firstServer, unlimited, deuceRule, gamesPerSet, setsToWin, tiebreakEnabled, tiebreakPoints
+        case pointsPerGame, pointCap, gamesToWin, pointButtons, target, winByTwo, allowsNegative, periods
+        case periodName, customName
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sport = try c.decode(Sport.self, forKey: .sport)
+        firstServer = try c.decode(Side.self, forKey: .firstServer)
+        unlimited = try c.decodeIfPresent(Bool.self, forKey: .unlimited) ?? false
+        deuceRule = try c.decode(DeuceRule.self, forKey: .deuceRule)
+        gamesPerSet = try c.decode(Int.self, forKey: .gamesPerSet)
+        setsToWin = try c.decode(Int.self, forKey: .setsToWin)
+        tiebreakEnabled = try c.decode(Bool.self, forKey: .tiebreakEnabled)
+        tiebreakPoints = try c.decode(Int.self, forKey: .tiebreakPoints)
+        pointsPerGame = try c.decode(Int.self, forKey: .pointsPerGame)
+        pointCap = try c.decode(Int.self, forKey: .pointCap)
+        gamesToWin = try c.decode(Int.self, forKey: .gamesToWin)
+        pointButtons = try c.decode([Int].self, forKey: .pointButtons)
+        target = try c.decodeIfPresent(Int.self, forKey: .target)
+        winByTwo = try c.decode(Bool.self, forKey: .winByTwo)
+        allowsNegative = try c.decode(Bool.self, forKey: .allowsNegative)
+        periods = try c.decode(Int.self, forKey: .periods)
+        periodName = try c.decode(String.self, forKey: .periodName)
+        customName = try c.decodeIfPresent(String.self, forKey: .customName)
     }
 
     /// Default rules for each sport (what the setup screen starts with).

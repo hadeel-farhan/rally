@@ -5,6 +5,7 @@ import RallyKit
 /// Full-screen live match. Switches to Full time when the match ends.
 struct LiveMatchView: View {
     @Bindable var session: MatchSession
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         ZStack {
@@ -29,11 +30,25 @@ struct LiveMatchView: View {
                     sport: session.sport,
                     symbol: "exclamationmark",
                     title: "Are you sure you want to end the match?",
-                    message: "The current score becomes the final result. You can save or discard it next.",
+                    message: nil,
                     confirmTitle: "End match",
                     cancelTitle: "Keep playing",
                     onConfirm: { withAnimation { session.confirmEnd() } },
                     onCancel: { withAnimation { session.cancelEnd() } }
+                )
+                .transition(.opacity)
+            }
+
+            if session.isConfirmingDiscard {
+                ConfirmDialog(
+                    sport: session.sport,
+                    symbol: "trash",
+                    title: "Are you sure you want to discard?",
+                    message: nil,
+                    confirmTitle: "Discard",
+                    cancelTitle: "Keep match",
+                    onConfirm: { session.isConfirmingDiscard = false; router.finishMatch(saved: false) },
+                    onCancel: { withAnimation { session.isConfirmingDiscard = false } }
                 )
                 .transition(.opacity)
             }
@@ -54,6 +69,7 @@ struct LiveMatchView: View {
         }
         .animation(.easeOut(duration: 0.2), value: session.phase)
         .animation(.easeOut(duration: 0.2), value: session.isConfirmingUndo)
+        .animation(.easeOut(duration: 0.2), value: session.isConfirmingDiscard)
         .sensoryFeedback(.impact(weight: .medium), trigger: session.state.actionsPlayed)
         .sensoryFeedback(.success, trigger: session.phase == .fullTime)
         // Very large text sizes would crowd out the score, so the live screen caps Dynamic Type.

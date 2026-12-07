@@ -137,17 +137,12 @@ struct LiveTopBar: View {
                 .glassCard(radius: 20, opacity: 0.08)
                 .buttonStyle(.plain)
 
-            VStack(spacing: 2) {
-                Text(session.setup.title)
-                    .font(.display(20))
-                    .foregroundStyle(session.sport.startColor)
-                Text(subtitle)
-                    .font(.body(12))
-                    .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
+            Text(session.setup.title)
+                .font(.display(20))
+                .foregroundStyle(session.sport.startColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
 
             HStack(spacing: 8) {
                 Button {
@@ -166,9 +161,6 @@ struct LiveTopBar: View {
                 if session.state.server != nil {
                     Button("Switch server", systemImage: "arrow.left.arrow.right") { session.switchServer() }
                 }
-                if session.setup.ruleset.periods > 1 && session.state.period < session.setup.ruleset.periods {
-                    Button("Next \(session.setup.ruleset.periodName.lowercased())", systemImage: "forward.end") { session.nextPeriod() }
-                }
                 Button("Edit score", systemImage: "pencil") { session.isEditingScore = true }
                 Button("End match", systemImage: "flag.checkered", role: .destructive) { session.requestEnd() }
             } label: {
@@ -183,13 +175,6 @@ struct LiveTopBar: View {
         }
     }
 
-    private var subtitle: String {
-        let r = session.setup.ruleset
-        if session.sport.scoringKind == .count && r.periods > 1 {
-            return "\(r.periodName) \(session.state.period) of \(r.periods)"
-        }
-        return session.setup.ruleLine
-    }
 }
 
 /// Footer: last-action message and Undo.
@@ -221,5 +206,41 @@ struct LiveBottomBar: View {
             .buttonStyle(.plain)
             .disabled(!session.canUndo)
         }
+    }
+}
+
+/// Quarter / half indicator with an on-screen button to move to the next one (basketball, football).
+struct PeriodBar: View {
+    let session: MatchSession
+
+    private var ruleset: Ruleset { session.setup.ruleset }
+    private var isLast: Bool { session.state.period >= ruleset.periods }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("\(ruleset.periodName) \(session.state.period) of \(ruleset.periods)")
+                .font(.display(16, .medium))
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            Button {
+                session.nextPeriod()
+            } label: {
+                Label(isLast ? "Final \(ruleset.periodName.lowercased())" : "Next \(ruleset.periodName.lowercased())",
+                      systemImage: "forward.end.fill")
+                    .font(.display(14))
+                    .foregroundStyle(isLast ? Theme.muted : session.sport.ink)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background {
+                        if isLast { Capsule().fill(Color.white.opacity(0.06)) } else { Capsule().fill(session.sport.gradient) }
+                    }
+            }
+            .buttonStyle(.plain)
+            .disabled(isLast)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .glassCard(radius: 24)
     }
 }

@@ -50,6 +50,19 @@ extension MatchState {
         case .racket:
             let n = r.gamesPerSet
             let g = edit.games
+            if r.unlimited {
+                guard g.a >= 0, g.b >= 0 else { return .failure(.invalid("Games can't be negative.")) }
+                let bothNormal = (0...3).contains(p.a) && (0...3).contains(p.b)
+                let advantage = r.deuceRule == .advantage && ((p.a == 4 && p.b == 3) || (p.a == 3 && p.b == 4))
+                guard bothNormal || advantage else {
+                    return .failure(.invalid(r.deuceRule == .advantage
+                        ? "AD is only possible against 40."
+                        : "Golden point has no advantage: use 0, 15, 30 or 40."))
+                }
+                next.games = g
+                next.points = p
+                break
+            }
             guard g.a >= 0, g.b >= 0, g.a <= n + 1, g.b <= n + 1 else {
                 return .failure(.invalid("Games must be between 0 and \(n + 1)."))
             }
@@ -84,7 +97,7 @@ extension MatchState {
         case .rally:
             guard p.a >= 0, p.b >= 0 else { return .failure(.invalid("Points can't be negative.")) }
             let wins: (Int, Int) -> Bool = { x, y in (x >= r.pointsPerGame && x - y >= 2) || x >= r.pointCap }
-            if wins(p.a, p.b) || wins(p.b, p.a) {
+            if !r.unlimited && (wins(p.a, p.b) || wins(p.b, p.a)) {
                 return .failure(.invalid("That score would already have won the game."))
             }
             next.points = p
@@ -93,7 +106,7 @@ extension MatchState {
             if !r.allowsNegative && (p.a < 0 || p.b < 0) {
                 return .failure(.invalid("Scores can't go below zero in this sport."))
             }
-            if let target = r.target {
+            if !r.unlimited, let target = r.target {
                 let wins: (Int, Int) -> Bool = { x, y in x >= target && (!r.winByTwo || x - y >= 2) }
                 if wins(p.a, p.b) || wins(p.b, p.a) {
                     return .failure(.invalid("That score reaches the target. Use End to finish the match."))

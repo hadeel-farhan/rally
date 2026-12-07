@@ -15,19 +15,14 @@ struct EditScoreSheet: View {
     private var ruleset: Ruleset { session.setup.ruleset }
     private var kind: ScoringKind { session.sport.scoringKind }
     private var draftIsTiebreak: Bool {
-        kind == .racket && ruleset.tiebreakEnabled
+        kind == .racket && !ruleset.unlimited && ruleset.tiebreakEnabled
             && draft.games.a == ruleset.gamesPerSet && draft.games.b == ruleset.gamesPerSet
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Edit score").font(.display(26)).foregroundStyle(Theme.text)
-                    Text("Fix a mistake. The new score only applies when you confirm, and you can undo it like any other action.")
-                        .font(.body(13))
-                        .foregroundStyle(Theme.muted)
-                }
+                Text("Edit score").font(.display(26)).foregroundStyle(Theme.text)
 
                 ForEach([Side.a, Side.b], id: \.self) { side in
                     sideEditor(side)
@@ -85,8 +80,8 @@ struct EditScoreSheet: View {
             }
 
             if kind == .racket {
-                NumberStepper(title: "Games this set", value: $draft.games[side],
-                              range: 0...(ruleset.gamesPerSet + 1), color: color)
+                NumberStepper(title: ruleset.unlimited ? "Games" : "Games this set", value: $draft.games[side],
+                              range: 0...(ruleset.unlimited ? 999 : ruleset.gamesPerSet + 1), color: color)
             }
         }
         .padding(16)

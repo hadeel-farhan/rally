@@ -35,8 +35,19 @@ struct SetupView: View {
             Button("Start match") { router.startMatch(setup) }
                 .buttonStyle(PillButtonStyle(kind: .filled(sport.gradient, ink: sport.ink)))
                 .padding(.horizontal, 20)
+                .padding(.top, 12)
                 .padding(.bottom, 8)
                 .readableWidth()
+                // Solid backing so the scrolling content doesn't show through behind the button.
+                .background(alignment: .top) {
+                    Theme.base
+                        .ignoresSafeArea(edges: .bottom)
+                        .overlay(alignment: .top) {
+                            LinearGradient(colors: [Theme.base.opacity(0), Theme.base], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 24)
+                                .offset(y: -24)
+                        }
+                }
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -44,10 +55,7 @@ struct SetupView: View {
     private var hero: some View {
         HStack(spacing: 14) {
             SportBadge(sport: sport, size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sport.displayName).font(.display(26)).foregroundStyle(Theme.text)
-                Text(setup.ruleLine).font(.body(13, .medium)).foregroundStyle(Theme.muted)
-            }
+            Text(sport.displayName).font(.display(26)).foregroundStyle(Theme.text)
             Spacer()
         }
         .padding(18)
@@ -63,11 +71,7 @@ struct SetupView: View {
             sideRow(.a, name: $setup.nameA, placeholder: sport.defaultSideNames.a)
             Divider().overlay(Color.white.opacity(0.08)).padding(.horizontal, 18)
             sideRow(.b, name: $setup.nameB, placeholder: sport.defaultSideNames.b)
-            Text("Tap a name to change it. Each side needs its own colour.")
-                .font(.body(11))
-                .foregroundStyle(Theme.muted)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 14)
+            Color.clear.frame(height: 4)
         }
         .glassCard(radius: 24)
     }
@@ -87,18 +91,13 @@ struct SetupView: View {
     }
 
     private var serveSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GradientSegmented(
-                title: "Who serves first?",
-                options: [(Side.a, setup.names.a), (Side.b, setup.names.b)],
-                selection: $setup.ruleset.firstServer,
-                gradient: sport.gradient,
-                ink: sport.ink
-            )
-            Text(sport.scoringKind == .rally ? "Rally scoring: whoever wins the rally serves next." : "Serve switches sides after every game.")
-                .font(.body(11, .medium))
-                .foregroundStyle(Theme.muted)
-        }
+        GradientSegmented(
+            title: "Who serves first?",
+            options: [(Side.a, setup.names.a), (Side.b, setup.names.b)],
+            selection: $setup.ruleset.firstServer,
+            gradient: sport.gradient,
+            ink: sport.ink
+        )
     }
 }
 
@@ -143,27 +142,55 @@ private struct SportOptions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            switch sport {
-            case .padel, .tennis:
-                segmented("Format", [(1, "1 set"), (2, "Best of 3"), (3, "Best of 5")], $setup.ruleset.setsToWin)
+            SettingRow(title: "No limit") {
+                Toggle("No limit", isOn: unlimitedBinding).labelsHidden().tint(sport.startColor)
+            }
+
+            if !setup.ruleset.unlimited {
+                switch sport {
+                case .padel, .tennis:
+                    segmented("Format", [(1, "1 set"), (2, "Best of 3"), (3, "Best of 5")], $setup.ruleset.setsToWin)
+                    SettingRow(title: "Tiebreak at 6–6") {
+                        Toggle("Tiebreak", isOn: $setup.ruleset.tiebreakEnabled).labelsHidden().tint(sport.startColor)
+                    }
+                case .badminton:
+                    segmented("Game to", [(11, "11"), (15, "15"), (21, "21")], pointsPerGameBinding)
+                    segmented("Games", [(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
+                case .basketball:
+                    segmented("Periods", [(4, "4 quarters"), (2, "2 halves")], periodsBinding)
+                case .football, .other:
+                    EmptyView()
+                }
+            }
+
+            // How points work still matters with no limit.
+            if sport.scoringKind == .racket {
                 segmented("At 40–40", [(DeuceRule.advantage, "Advantage"), (DeuceRule.goldenPoint, sport == .padel ? "Golden point" : "No-ad")],
                           $setup.ruleset.deuceRule)
-                SettingRow(title: "Tiebreak at 6–6", subtitle: "First to 7, win by 2") {
-                    Toggle("", isOn: $setup.ruleset.tiebreakEnabled).labelsHidden().tint(sport.startColor)
-                }
-            case .badminton:
-                segmented("Game to", [(11, "11"), (15, "15"), (21, "21")], pointsPerGameBinding)
-                segmented("Games", [(1, "1 game"), (2, "Best of 3")], $setup.ruleset.gamesToWin)
-            case .basketball:
-                segmented("Periods", [(4, "4 quarters"), (2, "2 halves")], periodsBinding)
-            case .football:
-                Text("Goals for each team. End the match when the whistle goes; a level score is a draw.")
-                    .font(.body(13))
-                    .foregroundStyle(Theme.muted)
-            case .other:
-                customOptions
             }
+            if sport == .other { customOptions }
         }
+    }
+
+    /// "No limit" = the match only ends when you tap End.
+    private var unlimitedBinding: Binding<Bool> {
+        Binding(
+            get: { setup.ruleset.unlimited },
+            set: { on in
+                setup.ruleset.unlimited = on
+                switch sport {
+                case .basketball:
+                    setup.ruleset.periods = on ? 1 : 4
+                    setup.ruleset.periodName = "Quarter"
+                case .football:
+                    setup.ruleset.periods = on ? 1 : 2
+                case .other:
+                    setup.ruleset.target = on ? nil : (setup.ruleset.target ?? 21)
+                default:
+                    break
+                }
+            }
+        )
     }
 
     private func segmented<V: Hashable>(_ title: String, _ options: [(V, String)], _ binding: Binding<V>) -> some View {
@@ -208,10 +235,7 @@ private struct SportOptions: View {
         }
 
         VStack(spacing: 10) {
-            SettingRow(title: "Play to a target", subtitle: setup.ruleset.target == nil ? "No limit, end manually" : nil) {
-                Toggle("", isOn: hasTargetBinding).labelsHidden().tint(sport.startColor)
-            }
-            if let target = setup.ruleset.target {
+            if !setup.ruleset.unlimited, let target = setup.ruleset.target {
                 HStack(spacing: 26) {
                     stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
                     Text("\(target)")
@@ -238,9 +262,6 @@ private struct SportOptions: View {
                     chip(value)
                 }
             }
-            Text("Include −1 to allow taking points away (scores can go below zero).")
-                .font(.body(11, .medium))
-                .foregroundStyle(Theme.muted)
         }
     }
 
@@ -288,9 +309,6 @@ private struct SportOptions: View {
         Binding(get: { setup.ruleset.customName ?? "" }, set: { setup.ruleset.customName = $0 })
     }
 
-    private var hasTargetBinding: Binding<Bool> {
-        Binding(get: { setup.ruleset.target != nil }, set: { setup.ruleset.target = $0 ? 21 : nil })
-    }
 }
 
 #Preview {

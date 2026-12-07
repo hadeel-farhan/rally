@@ -27,7 +27,7 @@ struct RallyBoard: View {
     var body: some View {
         let s = session.state
         VStack(spacing: 12) {
-            if s.ruleset.gamesToWin > 1 { GamesStrip(session: session) }
+            if !s.ruleset.unlimited && s.ruleset.gamesToWin > 1 { GamesStrip(session: session) }
             AdaptiveSides {
                 ForEach([Side.a, Side.b], id: \.self) { side in
                     SideScoreZone(side: side, name: session.names[side], value: "\(s.points[side])",
@@ -59,7 +59,7 @@ struct GamesStrip: View {
                 Text("GAMES").font(.body(11, .bold)).foregroundStyle(Theme.muted)
             }
             Spacer()
-            if isRacket && (s.ruleset.setsToWin > 1) {
+            if isRacket && !s.ruleset.unlimited && s.ruleset.setsToWin > 1 {
                 HStack(spacing: 6) {
                     Text("SETS").font(.body(11, .bold)).foregroundStyle(Theme.muted)
                     Text("\(s.setsWon.a)–\(s.setsWon.b)").font(.display(18)).foregroundStyle(Theme.text)
@@ -131,6 +131,7 @@ struct ButtonsBoard: View {
         let buttons = session.setup.ruleset.pointButtons.filter { $0 > 0 }
         VStack(spacing: 12) {
             CountScoreboard(session: session)
+            if session.setup.ruleset.periods > 1 { PeriodBar(session: session) }
             HStack(spacing: 10) {
                 ForEach([Side.a, Side.b], id: \.self) { side in
                     VStack(spacing: 10) {
@@ -154,6 +155,7 @@ struct GoalBoard: View {
     var body: some View {
         VStack(spacing: 12) {
             CountScoreboard(session: session, numberSize: 100, showsDash: true)
+            if session.setup.ruleset.periods > 1 { PeriodBar(session: session) }
             HStack(spacing: 10) {
                 ForEach([Side.a, Side.b], id: \.self) { side in
                     let color = session.colors[side].color

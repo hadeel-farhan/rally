@@ -87,3 +87,47 @@ final class ScoreEditTests: XCTestCase {
         XCTAssertEqual(errorOf(m.edit(ScoreEdit(points: Pair(a: 1, b: 0), games: Pair(repeating: 0), server: nil))), .matchFinished)
     }
 }
+
+final class UnlimitedTests: XCTestCase {
+    func testPadelUnlimitedNeverEndsASet() {
+        var r = Ruleset.standard(for: .padel)
+        r.unlimited = true
+        var m = Match(ruleset: r)
+        m.winGames(.a, 9)
+        m.winGames(.b, 9)
+        XCTAssertFalse(m.isFinished)
+        XCTAssertFalse(m.state.isTiebreak)
+        XCTAssertEqual(m.state.games, Pair(a: 9, b: 9))
+        XCTAssertEqual(m.state.server, .a) // still swaps every game
+        let result = m.endEarly()
+        XCTAssertNil(result.winner)
+        XCTAssertEqual(result.headline, Pair(a: 9, b: 9))
+    }
+
+    func testBadmintonUnlimitedKeepsCounting() {
+        var r = Ruleset.standard(for: .badminton)
+        r.unlimited = true
+        var m = Match(ruleset: r)
+        m.play(String(repeating: "a", count: 40))
+        XCTAssertFalse(m.isFinished)
+        XCTAssertEqual(m.state.points.a, 40)
+        XCTAssertEqual(m.endEarly().winner, .a)
+    }
+
+    func testCustomUnlimitedIgnoresTarget() {
+        var r = Ruleset.standard(for: .other)
+        r.unlimited = true
+        var m = Match(ruleset: r)
+        m.score(.a, amount: 30)
+        XCTAssertFalse(m.isFinished)
+    }
+
+    func testOldRulesetJSONStillDecodes() throws {
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Ruleset.standard(for: .tennis))) as! [String: Any]
+        json.removeValue(forKey: "unlimited")
+        let data = try JSONSerialization.data(withJSONObject: json)
+        let decoded = try JSONDecoder().decode(Ruleset.self, from: data)
+        XCTAssertFalse(decoded.unlimited)
+        XCTAssertEqual(decoded, .standard(for: .tennis))
+    }
+}

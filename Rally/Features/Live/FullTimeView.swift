@@ -7,7 +7,6 @@ struct FullTimeView: View {
     let session: MatchSession
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
-    @State private var confirmDiscard = false
 
     var body: some View {
         let result = session.result
@@ -75,13 +74,8 @@ struct FullTimeView: View {
             }
             .buttonStyle(PillButtonStyle(kind: .filled(session.sport.gradient, ink: session.sport.ink)))
 
-            Button("Discard") { confirmDiscard = true }
+            Button("Discard") { withAnimation { session.isConfirmingDiscard = true } }
                 .buttonStyle(PillButtonStyle(kind: .glass))
-                .confirmationDialog("Discard this match?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                    Button("Discard match", role: .destructive) { router.finishMatch(saved: false) }
-                } message: {
-                    Text("It won't be saved to your history.")
-                }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)

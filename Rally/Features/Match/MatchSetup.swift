@@ -42,6 +42,11 @@ struct MatchSetup: Equatable, Codable {
     /// One-line summary of the rules, shown under the title.
     var ruleLine: String {
         let r = ruleset
+        if r.unlimited {
+            return sport.scoringKind == .racket
+                ? "No limit · \(r.deuceRule == .goldenPoint ? "Golden point" : "Advantage")"
+                : "No limit"
+        }
         switch sport.scoringKind {
         case .racket:
             let deuce = r.deuceRule == .goldenPoint ? "Golden point" : "Advantage"

@@ -42,6 +42,13 @@ enum RacketEngine {
     private static func winGame(_ side: Side, in s: inout MatchState, wasTiebreak: Bool) -> ScoreOutcome {
         s.points = Pair(repeating: 0)
         s.games[side] += 1
+
+        // No limit: games just keep counting, no sets or tiebreaks.
+        if s.ruleset.unlimited {
+            s.server = s.server?.other
+            return .game(side)
+        }
+
         let g = s.games[side]
         let h = s.games[side.other]
         let n = s.ruleset.gamesPerSet
@@ -88,7 +95,7 @@ enum RallyEngine {
         let o = s.points[side.other]
         let r = s.ruleset
 
-        guard (p >= r.pointsPerGame && p - o >= 2) || p >= r.pointCap else {
+        guard !r.unlimited, (p >= r.pointsPerGame && p - o >= 2) || p >= r.pointCap else {
             return .point(side, amount: 1)
         }
         s.completedSets.append(s.points)
@@ -112,7 +119,7 @@ enum CountEngine {
         if amount < 0 && !s.ruleset.allowsNegative && s.points[side] + amount < 0 { return nil }
 
         s.points[side] += amount
-        if amount > 0, let target = s.ruleset.target {
+        if amount > 0, !s.ruleset.unlimited, let target = s.ruleset.target {
             let p = s.points[side]
             let o = s.points[side.other]
             if p >= target && (!s.ruleset.winByTwo || p - o >= 2) {

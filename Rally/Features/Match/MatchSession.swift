@@ -21,6 +21,7 @@ final class MatchSession: Identifiable {
     var phase: Phase = .playing
 
     var isConfirmingUndo = false
+    var isConfirmingDiscard = false
     var isEditingScore = false
 
     init(setup: MatchSetup) {

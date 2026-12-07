@@ -10,11 +10,11 @@ struct SelectSportView: View {
             GlowBackground()
             ScrollView {
                 VStack(spacing: 20) {
-                    Text("SELECT\nSPORT")
-                        .font(.display(34, .semibold, relativeTo: .largeTitle))
+                    Text("SELECT SPORT")
+                        .font(.display(32, .semibold, relativeTo: .largeTitle))
                         .foregroundStyle(Theme.text)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(-4)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)

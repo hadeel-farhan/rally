@@ -50,7 +50,7 @@ public struct Match: Codable, Equatable, Sendable {
 
     /// Moves to the next quarter/half for count sports. Undoable.
     public mutating func nextPeriod() {
-        guard !state.isFinished, state.period < state.ruleset.periods else { return }
+        guard !state.isFinished, !state.ruleset.unlimited, state.period < state.ruleset.periods else { return }
         var next = state
         next.period += 1
         commit(next)
@@ -80,6 +80,10 @@ public struct Match: Codable, Equatable, Sendable {
     public var result: MatchResult {
         let s = state
         switch s.ruleset.sport.scoringKind {
+        case .racket where s.ruleset.unlimited:
+            return MatchResult(winner: s.winner, headline: s.games, breakdown: [])
+        case .rally where s.ruleset.unlimited:
+            return MatchResult(winner: s.winner, headline: s.points, breakdown: [])
         case .racket:
             var breakdown = s.completedSets
             if s.games != Pair(repeating: 0) { breakdown.append(s.games) }
