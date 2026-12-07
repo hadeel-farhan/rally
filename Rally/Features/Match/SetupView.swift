@@ -176,6 +176,7 @@ private struct SportOptions: View {
     @State private var customEntry = ""
     @State private var isAddingCustom = false
     @State private var customError: String?
+    @State private var targetError: String?
     @FocusState private var customFieldFocused: Bool
 
     private var sport: Sport { setup.sport }
@@ -289,7 +290,10 @@ private struct SportOptions: View {
         VStack(spacing: 6) {
             Text("Points to win").font(.display(15, .medium)).foregroundStyle(Theme.muted)
             HStack(spacing: 26) {
-                stepButton("minus", label: "Lower target") { setup.ruleset.target = max(1, target - 1) }
+                stepButton("minus", label: "Lower target") {
+                    setup.ruleset.target = max(1, target - 1)
+                    targetError = nil
+                }
                 Text("\(target)")
                     .font(.score(60))
                     .monospacedDigit()
@@ -297,7 +301,17 @@ private struct SportOptions: View {
                     .frame(minWidth: 90)
                     .contentTransition(.numericText())
                     .accessibilityLabel("\(target) points to win")
-                stepButton("plus", label: "Raise target") { setup.ruleset.target = target + 1 }
+                stepButton("plus", label: "Raise target") {
+                    if target < setup.ruleset.scoreLimit {
+                        setup.ruleset.target = target + 1
+                        targetError = nil
+                    } else {
+                        targetError = "Limit reached: the maximum is \(setup.ruleset.scoreLimit)."
+                    }
+                }
+            }
+            if let targetError {
+                Text(targetError).font(.body(12, .semibold)).foregroundStyle(Theme.danger)
             }
         }
         .frame(maxWidth: .infinity)

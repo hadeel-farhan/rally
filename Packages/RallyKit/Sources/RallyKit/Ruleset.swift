@@ -118,6 +118,11 @@ public struct Ruleset: Codable, Equatable, Sendable {
         customName = try c.decodeIfPresent(String.self, forKey: .customName)
     }
 
+    /// Highest score a side can reach (points, and games in no-limit racket matches): 1000 for custom games, 100 otherwise.
+    /// Scores can't go below the negative of this either.
+    public var scoreLimit: Int { sport == .other ? 1000 : 100 }
+    var limit: Int { scoreLimit }
+
     /// Default rules for each sport (what the setup screen starts with).
     public static func standard(for sport: Sport, firstServer: Side = .a) -> Ruleset {
         switch sport {

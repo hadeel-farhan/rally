@@ -45,6 +45,9 @@ extension MatchState {
         var next = self
         let r = ruleset
         let p = edit.points
+        if [p.a, p.b, edit.games.a, edit.games.b].contains(where: { abs($0) > r.scoreLimit }) {
+            return .failure(.invalid("Limit reached: the maximum is \(r.scoreLimit)."))
+        }
 
         switch r.sport.scoringKind {
         case .racket:

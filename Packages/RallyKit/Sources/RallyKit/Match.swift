@@ -34,6 +34,11 @@ public struct Match: Codable, Equatable, Sendable {
             guard let result = CountEngine.score(side, amount: amount, in: &next) else { return .ignored }
             outcome = result
         }
+        // Score limit: refuse the action instead of passing it.
+        let limit = next.ruleset.limit
+        if [next.points.a, next.points.b, next.games.a, next.games.b].contains(where: { abs($0) > limit }) {
+            return .limitReached(side)
+        }
         next.actionsPlayed += 1
         commit(next)
         return outcome

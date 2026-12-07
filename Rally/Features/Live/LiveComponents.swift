@@ -183,9 +183,13 @@ struct LiveBottomBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(session.message)
-                .font(.body(14, .medium))
-                .foregroundStyle(Theme.text)
+            Label {
+                Text(session.message)
+            } icon: {
+                if session.messageIsError { Image(systemName: "exclamationmark.triangle.fill") }
+            }
+                .font(.body(14, session.messageIsError ? .semibold : .medium))
+                .foregroundStyle(session.messageIsError ? Theme.danger : Theme.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -18,6 +18,10 @@ final class MatchSession: Identifiable {
     private(set) var endedAt: Date?
     private(set) var match: Match
     private(set) var message = "Tap a side to score"
+    /// True when the last message is an error (e.g. "Limit reached"); shown in red.
+    private(set) var messageIsError = false
+    /// Increments on each refused action, to trigger a warning haptic.
+    private(set) var errorCount = 0
     var phase: Phase = .playing
 
     var isConfirmingUndo = false
@@ -56,6 +60,13 @@ final class MatchSession: Identifiable {
         guard phase == .playing else { return }
         let outcome = match.score(side, amount: amount)
         guard outcome != .ignored else { return }
+        if case .limitReached = outcome {
+            message = "Limit reached: scores stop at \(setup.ruleset.scoreLimit)"
+            messageIsError = true
+            errorCount += 1
+            return
+        }
+        messageIsError = false
         message = Announcer.message(for: outcome, sport: sport, names: names)
         if case .match = outcome {
             endedAt = Date()
@@ -104,6 +115,7 @@ final class MatchSession: Identifiable {
         isConfirmingUndo = false
         guard match.undo() else { return }
         message = "Last action undone"
+        messageIsError = false
         if !match.isFinished {
             endedAt = nil
             phase = .playing

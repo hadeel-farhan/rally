@@ -72,6 +72,7 @@ struct LiveMatchView: View {
         .animation(.easeOut(duration: 0.2), value: session.isConfirmingDiscard)
         .sensoryFeedback(.impact(weight: .medium), trigger: session.state.actionsPlayed)
         .sensoryFeedback(.success, trigger: session.phase == .fullTime)
+        .sensoryFeedback(.warning, trigger: session.errorCount)
         // Very large text sizes would crowd out the score, so the live screen caps Dynamic Type.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheet(isPresented: $session.isEditingScore) {

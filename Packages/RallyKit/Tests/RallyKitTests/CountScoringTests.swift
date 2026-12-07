@@ -87,3 +87,45 @@ final class CountScoringTests: XCTestCase {
         XCTAssertNil(Match(ruleset: .standard(for: .football)).state.server)
     }
 }
+
+final class ScoreLimitTests: XCTestCase {
+    func testBasketballStopsAtHundred() {
+        var m = Match(ruleset: .standard(for: .basketball))
+        m.score(.a, amount: 99)
+        XCTAssertEqual(m.score(.a, amount: 2), .limitReached(.a))
+        XCTAssertEqual(m.state.points.a, 99)
+        XCTAssertEqual(m.score(.a, amount: 1), .point(.a, amount: 1)) // exactly 100 is fine
+        XCTAssertEqual(m.score(.a, amount: 1), .limitReached(.a))
+    }
+
+    func testCustomGameLimitIsThousand() {
+        var r = Ruleset.standard(for: .other)
+        r.unlimited = true
+        r.allowsNegative = true
+        var m = Match(ruleset: r)
+        m.score(.a, amount: 1000)
+        XCTAssertEqual(m.score(.a, amount: 1), .limitReached(.a))
+        m.score(.b, amount: -1000)
+        XCTAssertEqual(m.score(.b, amount: -1), .limitReached(.b))
+    }
+
+    func testUnlimitedBadmintonStopsAtHundred() {
+        var r = Ruleset.standard(for: .badminton)
+        r.unlimited = true
+        var m = Match(ruleset: r)
+        m.play(String(repeating: "a", count: 100))
+        XCTAssertEqual(m.score(.a), .limitReached(.a))
+        XCTAssertEqual(m.state.points.a, 100)
+    }
+
+    func testEditCannotPassLimit() {
+        var m = Match(ruleset: .standard(for: .football))
+        if case .success = m.edit(ScoreEdit(points: Pair(a: 101, b: 0), games: Pair(repeating: 0), server: nil)) {
+            XCTFail("101 is over the limit")
+        }
+    }
+
+    func testLimitMessage() {
+        XCTAssertEqual(Announcer.message(for: .limitReached(.a), sport: .football, names: Pair(a: "A", b: "B")), "Limit reached")
+    }
+}

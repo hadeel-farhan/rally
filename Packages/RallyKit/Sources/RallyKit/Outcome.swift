@@ -6,6 +6,8 @@ public enum ScoreOutcome: Equatable, Sendable {
     case game(Side)
     case set(Side)
     case match(Side)
+    /// Nothing changed because the score would pass the limit (see `Ruleset.scoreLimit`).
+    case limitReached(Side)
     /// Nothing changed (match already finished, or the action isn't allowed).
     case ignored
 }
@@ -41,6 +43,8 @@ public enum Announcer {
             return sport == .badminton ? "Game for \(names[side])" : "Set for \(names[side])"
         case .match(let side):
             return "\(names[side]) win the match"
+        case .limitReached:
+            return "Limit reached"
         case .ignored:
             return ""
         }

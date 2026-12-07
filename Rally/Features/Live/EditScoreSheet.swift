@@ -76,12 +76,14 @@ struct EditScoreSheet: View {
                                   gradient: session.sport.gradient, ink: session.sport.ink)
             } else {
                 NumberStepper(title: draftIsTiebreak ? "Tiebreak points" : "Points", value: $draft.points[side],
-                              range: minimumPoints...999, color: color)
+                              range: minimumPoints...ruleset.scoreLimit, color: color,
+                              onLimit: { error = "Limit reached: the maximum is \(ruleset.scoreLimit)." })
             }
 
             if kind == .racket {
                 NumberStepper(title: ruleset.unlimited ? "Games" : "Games this set", value: $draft.games[side],
-                              range: 0...(ruleset.unlimited ? 999 : ruleset.gamesPerSet + 1), color: color)
+                              range: 0...(ruleset.unlimited ? ruleset.scoreLimit : ruleset.gamesPerSet + 1), color: color,
+                              onLimit: gamesLimitHandler)
             }
         }
         .padding(16)
@@ -94,8 +96,14 @@ struct EditScoreSheet: View {
         return options
     }
 
+    /// Only no-limit matches can run into the score limit on games.
+    private var gamesLimitHandler: (() -> Void)? {
+        guard ruleset.unlimited else { return nil }
+        return { error = "Limit reached: the maximum is \(ruleset.scoreLimit)." }
+    }
+
     private var minimumPoints: Int {
-        kind == .count && ruleset.allowsNegative ? -999 : 0
+        kind == .count && ruleset.allowsNegative ? -ruleset.scoreLimit : 0
     }
 }
 
@@ -105,6 +113,8 @@ struct NumberStepper: View {
     @Binding var value: Int
     let range: ClosedRange<Int>
     var color: Color = Theme.text
+    /// Called when + is tapped at the maximum (to show "Limit reached"). If nil, + is just disabled there.
+    var onLimit: (() -> Void)?
 
     var body: some View {
         HStack {
@@ -117,7 +127,9 @@ struct NumberStepper: View {
                 .foregroundStyle(color)
                 .frame(minWidth: 56)
                 .contentTransition(.numericText())
-            stepButton("plus", enabled: value < range.upperBound) { value += 1 }
+            stepButton("plus", enabled: value < range.upperBound || onLimit != nil) {
+                if value < range.upperBound { value += 1 } else { onLimit?() }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
