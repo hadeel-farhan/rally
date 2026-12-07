@@ -1,20 +1,23 @@
 import SwiftUI
 import RallyKit
 
-/// "SELECT SPORT": 2-column grid of gradient tiles, one per sport.
+/// "SELECT SPORT": gradient tiles with the sport icon and name, centred. Adapts from 2 columns (phone) to more (iPad).
 struct SelectSportView: View {
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)]
 
     var body: some View {
         ZStack {
             GlowBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 20) {
                     Text("SELECT\nSPORT")
                         .font(.display(34, .semibold, relativeTo: .largeTitle))
                         .foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center)
                         .lineSpacing(-4)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 8)
+                        .accessibilityAddTraits(.isHeader)
 
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(Sport.allCases) { sport in
@@ -27,6 +30,7 @@ struct SelectSportView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 110)
+                .readableWidth(820)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -35,22 +39,26 @@ struct SelectSportView: View {
 
 private struct SportTile: View {
     let sport: Sport
+    @ScaledMetric(relativeTo: .title2) private var iconSize: CGFloat = 28
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: sport.symbolName)
-                .font(.system(size: 26, weight: .semibold))
+            SportGlyph(sport: sport, size: iconSize)
                 .foregroundStyle(sport.ink)
-                .frame(width: 56, height: 56)
+                .frame(width: iconSize * 2, height: iconSize * 2)
                 .background(Color.white.opacity(0.28), in: Circle())
             Text(sport.displayName)
-                .font(.display(20, .semibold))
+                .font(.display(20, .semibold, relativeTo: .title3))
                 .foregroundStyle(sport.ink)
                 .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, minHeight: 150)
         .padding(16)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 150)
         .background(sport.gradient, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 26))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(sport.displayName)
     }

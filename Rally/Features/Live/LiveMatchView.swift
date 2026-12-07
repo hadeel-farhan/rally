@@ -42,8 +42,8 @@ struct LiveMatchView: View {
                 ConfirmDialog(
                     sport: session.sport,
                     symbol: "arrow.uturn.backward",
-                    title: "Undo the last action?",
-                    message: "“\(session.lastActionDescription ?? "Last action")” will be reversed. You can only undo once, so use Edit score for anything older.",
+                    title: "Undo last action?",
+                    message: nil,
                     confirmTitle: "Undo",
                     cancelTitle: "Cancel",
                     onConfirm: { withAnimation { session.confirmUndo() } },
@@ -56,6 +56,8 @@ struct LiveMatchView: View {
         .animation(.easeOut(duration: 0.2), value: session.isConfirmingUndo)
         .sensoryFeedback(.impact(weight: .medium), trigger: session.state.actionsPlayed)
         .sensoryFeedback(.success, trigger: session.phase == .fullTime)
+        // Very large text sizes would crowd out the score, so the live screen caps Dynamic Type.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheet(isPresented: $session.isEditingScore) {
             EditScoreSheet(session: session)
                 .presentationDetents([.medium, .large])
@@ -83,7 +85,7 @@ struct ConfirmDialog: View {
     let sport: Sport
     let symbol: String
     let title: String
-    let message: String
+    let message: String?
     let confirmTitle: String
     let cancelTitle: String
     let onConfirm: () -> Void
@@ -105,11 +107,13 @@ struct ConfirmDialog: View {
                     .font(.display(22))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
-                Text(message)
-                    .font(.body(14))
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 6)
+                if let message {
+                    Text(message)
+                        .font(.body(14))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                }
+                Color.clear.frame(height: 6)
                 Button(confirmTitle, action: onConfirm)
                     .buttonStyle(PillButtonStyle(kind: .filled(sport.gradient, ink: sport.ink), height: 52))
                 Button(cancelTitle, action: onCancel)
@@ -120,6 +124,7 @@ struct ConfirmDialog: View {
             .padding(.bottom, 22)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).stroke(Theme.glassStroke, lineWidth: 1))
+            .frame(maxWidth: 420)
             .padding(.horizontal, 24)
         }
         .accessibilityAddTraits(.isModal)

@@ -72,15 +72,11 @@ public enum Sport: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Colour for text/icons drawn on top of the sport gradient.
     public var inkHex: String { "#0B0D12" }
 
-    /// Placeholder side names used when the user doesn't enter any.
+    /// Side names used when the user doesn't type any: players for singles sports, teams otherwise.
     public var defaultSideNames: (a: String, b: String) {
         switch self {
-        case .padel: ("Ali & Sara", "Omar & Lina")
-        case .tennis: ("Hadeel", "Rami")
-        case .badminton: ("Noor", "Yousef")
-        case .basketball: ("Hawks", "Lions")
-        case .football: ("Falcons", "Eagles")
-        case .other: ("Blue", "Red")
+        case .tennis, .badminton: ("Player 1", "Player 2")
+        case .padel, .basketball, .football, .other: ("Team 1", "Team 2")
         }
     }
 }

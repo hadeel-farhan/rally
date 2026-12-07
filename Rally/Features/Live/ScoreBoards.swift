@@ -9,10 +9,12 @@ struct RacketBoard: View {
         let s = session.state
         VStack(spacing: 12) {
             GamesStrip(session: session)
-            ForEach([Side.a, Side.b], id: \.self) { side in
-                SideScoreZone(side: side, name: session.names[side], value: s.pointLabel(for: side),
-                              color: session.colors[side].color, isServing: s.server == side,
-                              action: { session.score(side) })
+            AdaptiveSides {
+                ForEach([Side.a, Side.b], id: \.self) { side in
+                    SideScoreZone(side: side, name: session.names[side], value: s.pointLabel(for: side),
+                                  color: session.colors[side].color, isServing: s.server == side,
+                                  action: { session.score(side) })
+                }
             }
         }
     }
@@ -26,10 +28,12 @@ struct RallyBoard: View {
         let s = session.state
         VStack(spacing: 12) {
             if s.ruleset.gamesToWin > 1 { GamesStrip(session: session) }
-            ForEach([Side.a, Side.b], id: \.self) { side in
-                SideScoreZone(side: side, name: session.names[side], value: "\(s.points[side])",
-                              color: session.colors[side].color, isServing: s.server == side,
-                              action: { session.score(side) })
+            AdaptiveSides {
+                ForEach([Side.a, Side.b], id: \.self) { side in
+                    SideScoreZone(side: side, name: session.names[side], value: "\(s.points[side])",
+                                  color: session.colors[side].color, isServing: s.server == side,
+                                  action: { session.score(side) })
+                }
             }
         }
     }
@@ -105,11 +109,13 @@ struct CountScoreboard: View {
 
     private func column(_ side: Side) -> some View {
         VStack(spacing: 0) {
-            Text(session.names[side]).font(.display(20)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+            Text(session.names[side]).font(.display(20, .semibold, relativeTo: .title3)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
             Text("\(session.state.points[side])")
-                .font(.display(numberSize, .semibold))
+                .font(.score(numberSize))
                 .monospacedDigit()
                 .foregroundStyle(session.colors[side].color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity)
@@ -155,8 +161,8 @@ struct GoalBoard: View {
                         session.score(side)
                     } label: {
                         VStack(spacing: 10) {
-                            Image(systemName: "soccerball").font(.system(size: 40, weight: .semibold))
-                            Text("Goal").font(.display(30))
+                            SportGlyph(sport: .football, size: 44)
+                            Text("Goal").font(.score(30))
                             Text(session.names[side]).font(.body(13, .medium)).opacity(0.75)
                         }
                         .foregroundStyle(color)
@@ -178,7 +184,7 @@ struct CustomBoard: View {
     let session: MatchSession
 
     var body: some View {
-        VStack(spacing: 12) {
+        AdaptiveSides {
             ForEach([Side.a, Side.b], id: \.self) { side in
                 let color = session.colors[side].color
                 SideScoreZone(side: side, name: session.names[side], value: "\(session.state.points[side])", color: color,

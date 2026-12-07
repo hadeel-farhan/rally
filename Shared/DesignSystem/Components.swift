@@ -66,8 +66,7 @@ struct SportBadge: View {
     var filled = true
 
     var body: some View {
-        Image(systemName: sport.symbolName)
-            .font(.system(size: size * 0.48, weight: .semibold))
+        SportGlyph(sport: sport, size: size * 0.52)
             .foregroundStyle(filled ? sport.ink : sport.startColor)
             .frame(width: size, height: size)
             .background {

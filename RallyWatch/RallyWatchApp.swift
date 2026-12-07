@@ -16,8 +16,7 @@ struct WatchStartView: View {
         NavigationStack {
             List(Sport.allCases) { sport in
                 HStack(spacing: 10) {
-                    Image(systemName: sport.symbolName)
-                        .font(.system(size: 15, weight: .semibold))
+                    SportGlyph(sport: sport, size: 17)
                         .foregroundStyle(sport.ink)
                         .frame(width: 30, height: 30)
                         .background(Color.white.opacity(0.3), in: Circle())

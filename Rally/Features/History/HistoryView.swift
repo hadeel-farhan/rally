@@ -72,6 +72,7 @@ struct HistoryView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .frame(maxWidth: 700)
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: SavedMatch.self) { match in
@@ -156,6 +157,7 @@ struct HistoryRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .glassCard(radius: 22, opacity: 0.05)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .combine)
     }
 }

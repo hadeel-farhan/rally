@@ -24,7 +24,7 @@ struct EditScoreSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Edit score").font(.display(26)).foregroundStyle(Theme.text)
-                    Text("Fix a mistake. The new score only applies when you confirm, and you can undo it once.")
+                    Text("Fix a mistake. The new score only applies when you confirm, and you can undo it like any other action.")
                         .font(.body(13))
                         .foregroundStyle(Theme.muted)
                 }
@@ -62,6 +62,7 @@ struct EditScoreSheet: View {
                     .buttonStyle(PillButtonStyle(kind: .glass))
             }
             .padding(22)
+            .readableWidth()
         }
         .onChange(of: draft) { error = nil }
     }

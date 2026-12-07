@@ -58,6 +58,7 @@ struct MatchDetailView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
+                .readableWidth()
             }
         }
         .toolbar(.hidden, for: .navigationBar)

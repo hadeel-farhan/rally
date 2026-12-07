@@ -35,3 +35,13 @@ extension Font {
         return .custom(RallyFont.body, size: size, relativeTo: style).weight(weight)
     }
 }
+
+extension Font {
+    /// Big score numbers. Fixed size (not scaled by Dynamic Type) because the layout sizes them to fit the space.
+    static func score(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+        guard RallyFont.isAvailable(RallyFont.display) else {
+            return .system(size: size, weight: weight, design: .rounded)
+        }
+        return .custom(RallyFont.display, fixedSize: size).weight(weight)
+    }
+}

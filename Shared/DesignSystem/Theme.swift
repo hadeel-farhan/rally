@@ -36,7 +36,17 @@ extension Sport {
         LinearGradient(colors: [startColor, endColor], startPoint: .leading, endPoint: .trailing)
     }
 
-    /// SF Symbol used for the sport icon (custom glyphs can replace these later).
+    /// Custom icon from the Figma file (asset catalog), if there is one.
+    var assetName: String? {
+        switch self {
+        case .padel: "sport-padel"
+        case .badminton: "sport-badminton"
+        case .football: "sport-football"
+        case .tennis, .basketball, .other: nil
+        }
+    }
+
+    /// SF Symbol fallback for sports without a custom icon.
     var symbolName: String {
         switch self {
         case .padel: "tennis.racket"

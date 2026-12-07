@@ -11,6 +11,7 @@ struct FullTimeView: View {
 
     var body: some View {
         let result = session.result
+        ScrollView {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 8) {
                 Text("FULL TIME")
@@ -41,19 +42,25 @@ struct FullTimeView: View {
                 .font(.body(14, .medium))
                 .foregroundStyle(Theme.muted)
 
-            Spacer()
-
             if session.isEmpty {
                 Label("Nothing was scored in this match.", systemImage: "info.circle")
                     .font(.body(13, .medium))
                     .foregroundStyle(Theme.muted)
             }
 
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .readableWidth()
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+        VStack(spacing: 12) {
             if session.canUndo {
                 Button {
                     session.requestUndo()
                 } label: {
-                    Label("Undo “\(session.lastActionDescription ?? "last action")” and keep playing", systemImage: "arrow.uturn.backward")
+                    Label("Undo last action and keep playing", systemImage: "arrow.uturn.backward")
                         .font(.body(13, .semibold))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity)
@@ -77,8 +84,10 @@ struct FullTimeView: View {
                 }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, 8)
         .padding(.bottom, 8)
+        .readableWidth()
+        }
     }
 
     private func scoreRow(_ side: Side, value: Int, isWinner: Bool) -> some View {

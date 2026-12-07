@@ -27,6 +27,7 @@ struct SetupView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
+                .readableWidth()
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -35,6 +36,7 @@ struct SetupView: View {
                 .buttonStyle(PillButtonStyle(kind: .filled(sport.gradient, ink: sport.ink)))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
+                .readableWidth()
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -54,31 +56,31 @@ struct SetupView: View {
 
     private var sidesCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: "Sides & colours")
+            SectionLabel(text: "Names & colours")
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
-                .padding(.bottom, 4)
+                .padding(.bottom, 2)
             sideRow(.a, name: $setup.nameA, placeholder: sport.defaultSideNames.a)
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(Color.white.opacity(0.08)).padding(.horizontal, 18)
             sideRow(.b, name: $setup.nameB, placeholder: sport.defaultSideNames.b)
-            Text("Tap a colour for each side. A colour used by the other side is locked.")
+            Text("Tap a name to change it. Each side needs its own colour.")
                 .font(.body(11))
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, 18)
-                .padding(.bottom, 12)
+                .padding(.bottom, 14)
         }
         .glassCard(radius: 24)
     }
 
     private func sideRow(_ side: Side, name: Binding<String>, placeholder: String) -> some View {
-        HStack(spacing: 10) {
-            Circle().fill(setup.colors[side].color).frame(width: 14, height: 14)
-            TextField(side == .a ? "Side A" : "Side B", text: name, prompt: Text(placeholder).foregroundStyle(Theme.text.opacity(0.85)))
-                .font(.display(16, .medium))
-                .foregroundStyle(Theme.text)
-                .textInputAutocapitalization(.words)
-                .submitLabel(.done)
-            ColorSwatches(side: side, colors: $setup.colors)
+        VStack(alignment: .leading, spacing: 10) {
+            NameField(text: name, placeholder: placeholder, color: setup.colors[side].color,
+                      accessibilityName: side == .a ? "First side name" : "Second side name")
+            HStack(spacing: 8) {
+                Text("Colour").font(.body(12, .medium)).foregroundStyle(Theme.muted)
+                Spacer(minLength: 4)
+                ColorSwatches(side: side, colors: $setup.colors)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
@@ -97,6 +99,39 @@ struct SetupView: View {
                 .font(.body(11, .medium))
                 .foregroundStyle(Theme.muted)
         }
+    }
+}
+
+/// A name input that looks editable: filled box, colour dot, and a pencil. Empty = default name (e.g. "Team 1").
+private struct NameField: View {
+    @Binding var text: String
+    let placeholder: String
+    let color: Color
+    let accessibilityName: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(color).frame(width: 14, height: 14)
+            TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(Theme.text.opacity(0.55)))
+                .font(.display(17, .medium))
+                .foregroundStyle(Theme.text)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($focused)
+            Image(systemName: focused ? "checkmark.circle.fill" : "pencil")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(focused ? color : Theme.muted)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .background(Color.white.opacity(focused ? 0.10 : 0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(focused ? color : Theme.glassStroke, lineWidth: 1))
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .accessibilityHint("Double tap to rename. Leave empty to use \(placeholder).")
     }
 }
 

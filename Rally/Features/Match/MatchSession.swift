@@ -3,7 +3,7 @@ import Observation
 import RallyKit
 
 /// A match being played on the phone: wraps the RallyKit engine and drives the live UI.
-/// The engine supports multi-step undo, but the app deliberately allows one confirmed undo per action.
+/// Undo is unlimited (back to the start), but every undo is confirmed first.
 @Observable
 final class MatchSession: Identifiable {
     enum Phase: Equatable {
@@ -20,10 +20,6 @@ final class MatchSession: Identifiable {
     private(set) var message = "Tap a side to score"
     var phase: Phase = .playing
 
-    /// True after an action that can be undone; false right after an undo (one undo only).
-    private(set) var undoAvailable = false
-    /// What Undo will reverse, shown in the confirmation ("1 point for Omar & Lina").
-    private(set) var lastActionDescription: String?
     var isConfirmingUndo = false
     var isEditingScore = false
 
@@ -40,8 +36,6 @@ final class MatchSession: Identifiable {
         self.startedAt = snapshot.startedAt
         self.match = snapshot.match
         self.message = snapshot.message
-        self.undoAvailable = snapshot.undoAvailable && snapshot.match.canUndo
-        self.lastActionDescription = snapshot.lastActionDescription
         self.phase = snapshot.match.isFinished ? .fullTime : .playing
         self.endedAt = snapshot.match.isFinished ? Date() : nil
     }
@@ -51,7 +45,7 @@ final class MatchSession: Identifiable {
     var colors: SideColors { setup.colors }
     var state: MatchState { match.state }
     var result: MatchResult { match.result }
-    var canUndo: Bool { undoAvailable && match.canUndo }
+    var canUndo: Bool { match.canUndo }
     /// Nothing scored yet (used to warn before saving an empty match).
     var isEmpty: Bool { state.actionsPlayed == 0 }
 
@@ -62,7 +56,6 @@ final class MatchSession: Identifiable {
         let outcome = match.score(side, amount: amount)
         guard outcome != .ignored else { return }
         message = Announcer.message(for: outcome, sport: sport, names: names)
-        recordUndoable(message)
         if case .match = outcome {
             endedAt = Date()
             phase = .fullTime
@@ -74,7 +67,6 @@ final class MatchSession: Identifiable {
         guard let server = state.server else { return }
         match.setServer(server.other)
         message = "\(names[server.other]) to serve"
-        recordUndoable("Switching the server")
         persist()
     }
 
@@ -83,7 +75,6 @@ final class MatchSession: Identifiable {
         match.nextPeriod()
         guard state.period != before else { return }
         message = "\(setup.ruleset.periodName) \(state.period)"
-        recordUndoable("Moving to \(setup.ruleset.periodName.lowercased()) \(state.period)")
         persist()
     }
 
@@ -92,7 +83,6 @@ final class MatchSession: Identifiable {
         switch match.edit(edit) {
         case .success:
             message = "Score edited"
-            recordUndoable("Your score edit")
             isEditingScore = false
             persist()
             return nil
@@ -101,7 +91,7 @@ final class MatchSession: Identifiable {
         }
     }
 
-    // MARK: Undo (one step, confirmed)
+    // MARK: Undo (unlimited, each one confirmed)
 
     func requestUndo() {
         guard canUndo else { return }
@@ -110,10 +100,8 @@ final class MatchSession: Identifiable {
 
     func confirmUndo() {
         isConfirmingUndo = false
-        guard canUndo, match.undo() else { return }
-        message = "Undone: \(lastActionDescription ?? "last action")"
-        undoAvailable = false
-        lastActionDescription = nil
+        guard match.undo() else { return }
+        message = "Last action undone"
         if !match.isFinished {
             endedAt = nil
             phase = .playing
@@ -129,7 +117,6 @@ final class MatchSession: Identifiable {
     func confirmEnd() {
         match.endEarly()
         endedAt = Date()
-        recordUndoable("Ending the match")
         phase = .fullTime
         persist()
     }
@@ -147,14 +134,8 @@ final class MatchSession: Identifiable {
 
     // MARK: Private
 
-    private func recordUndoable(_ description: String) {
-        undoAvailable = true
-        lastActionDescription = description
-    }
-
     private func persist() {
-        LiveMatchStore.save(LiveMatchSnapshot(setup: setup, startedAt: startedAt, match: match, message: message,
-                                              undoAvailable: undoAvailable, lastActionDescription: lastActionDescription))
+        LiveMatchStore.save(LiveMatchSnapshot(setup: setup, startedAt: startedAt, match: match, message: message))
     }
 }
 
@@ -164,12 +145,10 @@ struct LiveMatchSnapshot: Codable {
     var startedAt: Date
     var match: Match
     var message: String
-    var undoAvailable: Bool
-    var lastActionDescription: String?
 }
 
 enum LiveMatchStore {
-    private static let key = "rally.liveMatch.v1"
+    private static let key = "rally.liveMatch.v2"
 
     static func save(_ snapshot: LiveMatchSnapshot) {
         guard let data = try? JSONEncoder().encode(snapshot) else { return }

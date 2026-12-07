@@ -40,24 +40,28 @@ struct SideScoreZone<Footer: View>: View {
                     .padding(.vertical, 3)
                     .background(color.opacity(0.2), in: Capsule())
                 Text(name)
-                    .font(.display(22))
+                    .font(.display(22, .semibold, relativeTo: .title3))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
                 if isServing { ServingPill(color: color) }
                 Spacer(minLength: 4)
                 if tappable {
                     Text("Tap to score").font(.body(12, .medium)).foregroundStyle(color.opacity(0.8))
                 }
             }
-            Text(value)
-                .font(.display(numberSize, .semibold))
-                .monospacedDigit()
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentTransition(.numericText())
+            // Size the score to the space available, so it fits an iPhone SE as well as an iPad.
+            GeometryReader { geo in
+                Text(value)
+                    .font(.score(min(numberSize, geo.size.height * 0.9, geo.size.width * 0.42)))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .contentTransition(.numericText())
+            }
+            .frame(minHeight: 60)
             footer
         }
         .padding(.horizontal, 20)
@@ -107,7 +111,9 @@ struct PointButton: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(.display(fontSize, .semibold))
+                .font(.score(fontSize))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(filled ? Theme.ink : color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(filled ? color : color.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
