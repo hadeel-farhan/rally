@@ -95,7 +95,8 @@ final class MatchSession: Identifiable {
     // MARK: Undo (unlimited, each one confirmed)
 
     func requestUndo() {
-        guard canUndo else { return }
+        // Once the match has ended there's no going back: save or discard.
+        guard canUndo, phase != .fullTime else { return }
         isConfirmingUndo = true
     }
 

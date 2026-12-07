@@ -113,10 +113,16 @@ enum RallyEngine {
 // MARK: - Count (basketball, football, other)
 
 enum CountEngine {
-    /// Returns `nil` if the action isn't allowed (zero, or would go below zero when negatives are off).
+    /// Returns `nil` if nothing changes (zero, or already at 0 when negative scores are off).
+    /// Without negative scores, minus buttons stop at 0: 1 − 3 = 0.
     static func score(_ side: Side, amount: Int, in s: inout MatchState) -> ScoreOutcome? {
         guard amount != 0 else { return nil }
-        if amount < 0 && !s.ruleset.allowsNegative && s.points[side] + amount < 0 { return nil }
+        var amount = amount
+        if amount < 0 && !s.ruleset.allowsNegative {
+            let floored = max(0, s.points[side] + amount)
+            amount = floored - s.points[side]
+            guard amount != 0 else { return nil }
+        }
 
         s.points[side] += amount
         if amount > 0, !s.ruleset.unlimited, let target = s.ruleset.target {

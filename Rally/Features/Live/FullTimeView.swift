@@ -12,15 +12,9 @@ struct FullTimeView: View {
         let result = session.result
         ScrollView {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 8) {
-                Text("FULL TIME")
-                    .font(.body(11, .bold))
-                    .foregroundStyle(session.sport.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(session.sport.gradient, in: Capsule())
-                Text(session.setup.title).font(.body(13, .semibold)).foregroundStyle(Theme.muted)
-            }
+            Text(session.setup.title)
+                .font(.display(20))
+                .foregroundStyle(session.sport.startColor)
 
             Text(session.winnerHeadline)
                 .font(.display(36))
@@ -55,18 +49,6 @@ struct FullTimeView: View {
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
         VStack(spacing: 12) {
-            if session.canUndo {
-                Button {
-                    session.requestUndo()
-                } label: {
-                    Label("Undo last action and keep playing", systemImage: "arrow.uturn.backward")
-                        .font(.body(13, .semibold))
-                        .foregroundStyle(Theme.muted)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-            }
-
             Button("Save match") {
                 modelContext.insert(session.makeSavedMatch())
                 try? modelContext.save()

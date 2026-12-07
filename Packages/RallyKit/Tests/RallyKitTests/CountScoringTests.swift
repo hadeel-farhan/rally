@@ -32,8 +32,18 @@ final class CountScoringTests: XCTestCase {
         XCTAssertEqual(m.state.points.a, 2)
     }
 
-    func testCustomGameAllowsNegativeScores() {
-        var m = Match(ruleset: .standard(for: .other))
+    func testMinusStopsAtZeroWithoutNegatives() {
+        var m = Match(ruleset: .standard(for: .other)) // negative scores off by default
+        XCTAssertEqual(m.score(.a, amount: -1), .ignored) // already 0
+        m.score(.a, amount: 1)
+        XCTAssertEqual(m.score(.a, amount: -3), .point(.a, amount: -1)) // 1 − 3 stops at 0
+        XCTAssertEqual(m.state.points.a, 0)
+    }
+
+    func testCustomGameAllowsNegativeScoresWhenOn() {
+        var r = Ruleset.standard(for: .other)
+        r.allowsNegative = true
+        var m = Match(ruleset: r)
         XCTAssertEqual(m.score(.b, amount: -1), .point(.b, amount: -1))
         XCTAssertEqual(m.state.points.b, -1)
     }

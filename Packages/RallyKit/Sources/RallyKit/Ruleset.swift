@@ -41,7 +41,7 @@ public struct Ruleset: Codable, Equatable, Sendable {
     /// First to this score wins. `nil` = no limit (end manually).
     public var target: Int?
     public var winByTwo: Bool
-    /// Whether scores may go below zero.
+    /// Whether scores may go below zero. When false, minus buttons stop at 0.
     public var allowsNegative: Bool
     /// Number of periods (quarters, halves). Informational in v1.
     public var periods: Int
@@ -133,7 +133,7 @@ public struct Ruleset: Codable, Equatable, Sendable {
             Ruleset(sport: sport, pointButtons: [1], periods: 2, periodName: "Half")
         case .other:
             Ruleset(sport: sport, pointButtons: [-1, 1, 3], target: 21, winByTwo: false,
-                    allowsNegative: true, customName: nil)
+                    allowsNegative: false, customName: nil)
         }
     }
 }

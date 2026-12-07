@@ -73,7 +73,9 @@ final class ScoreEditTests: XCTestCase {
         }
         XCTAssertNoThrow(try basketball.edit(ScoreEdit(points: Pair(a: 54, b: 61), games: Pair(repeating: 0), server: nil)).get())
 
-        var custom = Match(ruleset: .standard(for: .other)) // first to 21, negatives allowed
+        var customRules = Ruleset.standard(for: .other) // first to 21
+        customRules.allowsNegative = true
+        var custom = Match(ruleset: customRules)
         XCTAssertNoThrow(try custom.edit(ScoreEdit(points: Pair(a: -3, b: 20), games: Pair(repeating: 0), server: nil)).get())
         if case .success = custom.edit(ScoreEdit(points: Pair(a: 21, b: 20), games: Pair(repeating: 0), server: nil)) {
             XCTFail("23–20 reaches the target")

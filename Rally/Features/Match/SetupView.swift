@@ -221,6 +221,9 @@ private struct SportOptions: View {
                     if !setup.ruleset.unlimited { targetStepper }
                 }
                 pointButtonsEditor
+                SettingRow(title: "Negative score") {
+                    Toggle("Negative score", isOn: $setup.ruleset.allowsNegative).labelsHidden().tint(sport.startColor)
+                }
             }
         }
     }
@@ -390,7 +393,6 @@ private struct SportOptions: View {
             buttons.append(value)
         }
         setup.ruleset.pointButtons = buttons.sorted()
-        setup.ruleset.allowsNegative = buttons.contains { $0 < 0 }
     }
 
     private func addCustom() {
