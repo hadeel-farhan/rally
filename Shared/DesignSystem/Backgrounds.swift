@@ -1,0 +1,29 @@
+import SwiftUI
+
+/// Near-black base with two soft colour glows (top-left and bottom-right), as in the prototype.
+struct GlowBackground: View {
+    var start: Color = Theme.brandStart
+    var end: Color = Theme.brandEnd
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Theme.base
+                RadialGradient(colors: [start.opacity(0.30), .clear], center: UnitPoint(x: 0.05, y: 0.0),
+                               startRadius: 0, endRadius: geo.size.width * 0.95)
+                RadialGradient(colors: [end.opacity(0.22), .clear], center: UnitPoint(x: 1.0, y: 0.8),
+                               startRadius: 0, endRadius: geo.size.width * 0.85)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// Frosted glass card used for most panels.
+    func glassCard(radius: CGFloat = Theme.radiusCard, opacity: Double = 0.06) -> some View {
+        self
+            .background(Color.white.opacity(opacity), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Theme.glassStroke, lineWidth: 1))
+    }
+}

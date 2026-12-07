@@ -1,0 +1,4 @@
+{
+  "sweetpad.build.xcodeWorkspacePath": "Rally.xcodeproj/project.xcworkspace",
+  "files.exclude": { "**/.build": true, "**/DerivedData": true }
+}

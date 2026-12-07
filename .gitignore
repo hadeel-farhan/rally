@@ -1,0 +1,15 @@
+# Xcode / XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+# Secrets
+Rally/GoogleService-Info.plist
+# macOS / editors
+.DS_Store
+.sweetpad/
